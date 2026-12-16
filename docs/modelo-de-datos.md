@@ -33,3 +33,10 @@ Deuda = `principalCents` − Σ `LOAN_PAYMENT` (sin interés, 0 por defecto; ver
 2. Por cada línea: `EXPENSE` (gasto fijo) · `TRANSFER` (a un fondo) · `LOAN_PAYMENT` (cuota), todos desde *Disponible*.
 3. "Gastos personales" es un fondo: lo que queda ahí es lo que puedes gastar.
 4. Sobra/falta = sueldo − Σ líneas; si falta, no deja confirmar sin ajustar.
+
+## Reglas que el servidor hace cumplir (Fase 2)
+- Ningún fondo puede quedar en **negativo**: gastar, transferir, editar o borrar que lo cause da 409 y no guarda nada.
+- No se puede pagar **más de lo que se debe** del préstamo.
+- Los fondos tocados se bloquean durante la operación para que dos operaciones no se pisen.
+- Confirmar un plan es **todo o nada**; si el reparto pasa del sueldo (o gratificación), no confirma y dice cuánto falta. Si sobra, queda en *Disponible*.
+- Interés del préstamo (opcional, `monthlyInterestBps`): se suma el día 1 de cada mes sobre lo que se debe. Con 0 (por defecto) no hay interés.

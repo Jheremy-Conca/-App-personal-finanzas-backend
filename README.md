@@ -3,7 +3,7 @@
 API de finanzas personales para **un solo usuario** (Perú: soles, zona horaria America/Lima).
 NestJS 12 · TypeScript estricto · PostgreSQL 17 · Prisma 7 · OpenAPI (Swagger).
 
-> Estado: **Fase 1** (estructura y modelo de datos). Solo existe `GET /health`.
+> Estado: **Fase 2** (backend): autenticación, fondos, movimientos, préstamo, plan mensual (confirmación), seed y pruebas.
 
 ## Requisitos
 Node ≥ 22.18, npm, Docker (para PostgreSQL local).
@@ -14,19 +14,43 @@ cp .env.example .env        # y edita contraseñas / secretos
 npm install
 npm run db:up               # PostgreSQL en Docker (127.0.0.1:5432)
 npm run db:migrate          # aplica migraciones y genera el cliente Prisma
-npm run start:dev           # http://localhost:3000  ·  docs en /docs  ·  /openapi.json
+npm run db:seed            # datos iniciales (solo en base vacía)
+npm run user:create         # crea TU usuario (pide usuario y contraseña ≥ 12 caracteres)
+npm run start:dev           # http://localhost:3000  ·  docs en /docs  ·  /openapi.json (solo en desarrollo)
 ```
+
+No hay registro público: el único usuario se crea con `npm run user:create`.
 
 ## Comandos
 | Comando | Qué hace |
 |---|---|
 | `npm run lint` | oxlint (con tipos) |
 | `npm run typecheck` | TypeScript sin emitir |
-| `npm test` / `npm run test:e2e` | pruebas unitarias / de integración (Vitest) |
+| `npm test` | pruebas unitarias |
+| `npm run test:e2e` | pruebas de integración (usan la base `finanzas_test`, nunca la real) |
 | `npm run build` | compila a `dist/` |
 
 ## Reglas del proyecto
 Dinero en céntimos enteros · saldos calculados desde movimientos · transferencias ≠ gastos · operaciones de dinero en transacción. Ver [docs/modelo-de-datos.md](docs/modelo-de-datos.md).
 
+## Endpoints (todos exigen sesión salvo `/health` y `/auth/login`)
+| Ruta | Para qué |
+|---|---|
+| `POST /auth/login` · `GET /auth/me` · `POST /auth/logout` | sesión |
+| `GET /funds` | fondos con saldo calculado y metas (% de avance) |
+| `GET /categories` | categorías |
+| `POST/GET/PATCH/DELETE /movements` | registrar, buscar/filtrar, editar y eliminar |
+| `GET /loan` · `PATCH /loan/interest` | préstamo: deuda, pagos, fecha estimada de término, interés (0 por defecto) |
+
+La confirmación del plan del mes (`PlansService.confirm`) ya existe y está probada; su pantalla y endpoint llegan en la Fase 4.
+
 ## Seguridad
-Sin secretos en Git (`.env` ignorado). Autenticación (Argon2, cookie httpOnly/secure/sameSite, CSRF, límite de intentos) llega en la Fase 2.
+- Contraseña con **Argon2id**; mínimo 12 caracteres; un solo usuario.
+- Sesión en cookie **httpOnly**, **SameSite=Strict** y **Secure** en producción (`__Host-sid`). En la base solo se guarda el *hash* del token.
+- **CSRF**: toda petición que cambia datos exige la cabecera `X-CSRF-Token` (se entrega en el login) y, si el navegador manda `Origin`, debe ser `WEB_ORIGIN`.
+- **Límite de intentos** de login: 5 fallos por IP / 15 min (30 en total).
+- Cabeceras de seguridad con Helmet; validación estricta de entradas (campos desconocidos se rechazan).
+- Sin secretos en Git (`.env` ignorado). Sin conexión a bancos ni datos de tarjetas.
+
+## Pruebas
+`npm run test:e2e` incluye la **comprobación de cierre 2027** (`test/plan-2027.e2e-spec.ts`): confirma los 12 meses, hace las compras y verifica emergencia 3200, meta grande 2417, estudios 651 y deuda 0.
