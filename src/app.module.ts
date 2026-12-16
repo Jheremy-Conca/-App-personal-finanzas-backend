@@ -10,6 +10,7 @@ import { MovementsController } from './movements/movements.controller.js';
 import { MovementsService } from './movements/movements.service.js';
 import { SummaryController } from './summary/summary.controller.js';
 import { SummaryService } from './summary/summary.service.js';
+import { PlansController } from './plans/plans.controller.js';
 import { PlansService } from './plans/plans.service.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -22,6 +23,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     MovementsController,
     LoansController,
     SummaryController,
+    PlansController,
     SummaryController,
   ],
   providers: [

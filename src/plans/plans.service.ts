@@ -1,23 +1,49 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { firstOfMonth, fromDbDate, toDbDate } from '../common/dates.js';
+import {
+  firstOfMonth,
+  fromDbDate,
+  isIsoDate,
+  todayInLima,
+  toDbDate,
+} from '../common/dates.js';
 import {
   type MovementInput,
   MovementsService,
 } from '../movements/movements.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type {
+  ConfirmPlanResultDto,
+  PlanDetailDto,
+  PlanSummaryDto,
+} from './plans.dto.js';
 
 export interface ConfirmPlanOptions {
-  /** Día en que cobraste (YYYY-MM-DD). */
-  payDate: string;
+  /** Día en que cobraste (YYYY-MM-DD). Por defecto, hoy en Lima. */
+  payDate?: string;
   /** Sueldo real, si es distinto del esperado en el plan. */
   salaryCents?: number;
   /** Gratificación real, si es distinta de la estimada. */
   gratificationCents?: number;
+  /** Ajustes a los montos propuestos. Monto 0 = quitar la línea. */
+  lines?: { id: string; amountCents: number }[];
 }
+
+export function parseMonth(value: string): string {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value))
+    throw new BadRequestException('El mes debe ser YYYY-MM');
+  return `${value}-01`;
+}
+
+const nextMonthStart = (first: string): Date => {
+  const y = Number(first.slice(0, 4));
+  const m = Number(first.slice(5, 7));
+  return new Date(Date.UTC(y + Math.floor(m / 12), m % 12, 1));
+};
 
 @Injectable()
 export class PlansService {
@@ -28,23 +54,51 @@ export class PlansService {
 
   /**
    * Día de pago: convierte el plan del mes en movimientos reales, todo o nada (una transacción).
+   *  0. Aplica tus ajustes a los montos propuestos (monto 0 = quitar la línea).
    *  1. Ingresa sueldo (y gratificación) al fondo "Disponible".
    *  2. Cada línea sale de "Disponible": gasto fijo → EXPENSE, fondo → TRANSFER, cuota → LOAN_PAYMENT.
    * Si el reparto pasa del dinero que entró, NO confirma (409). Si sobra, queda en "Disponible".
    */
-  async confirm(month: string, options: ConfirmPlanOptions) {
-    const monthStart = firstOfMonth(month);
+  async confirm(
+    month: string,
+    options: ConfirmPlanOptions = {},
+  ): Promise<ConfirmPlanResultDto> {
+    const monthStart = month.length === 7 ? parseMonth(month) : firstOfMonth(month);
+    const payDate = options.payDate ?? todayInLima();
+    if (!isIsoDate(payDate))
+      throw new BadRequestException('Fecha de cobro inválida');
+
     return this.prisma.$transaction(async (tx) => {
-      const plan = await tx.monthlyPlan.findUnique({
+      const found = await tx.monthlyPlan.findUnique({
         where: { month: toDbDate(monthStart) },
-        include: { lines: { orderBy: { sortOrder: 'asc' } } },
       });
-      if (!plan)
+      if (!found)
         throw new NotFoundException(
           `No hay plan para ${monthStart.slice(0, 7)}`,
         );
-      if (plan.status === 'CONFIRMED')
+      if (found.status === 'CONFIRMED')
         throw new ConflictException('Este mes ya fue confirmado');
+
+      for (const adj of options.lines ?? []) {
+        const line = await tx.planLine.findFirst({
+          where: { id: adj.id, planId: found.id },
+        });
+        if (!line)
+          throw new BadRequestException(
+            'Una de las líneas no pertenece a este plan',
+          );
+        if (adj.amountCents === 0)
+          await tx.planLine.delete({ where: { id: line.id } });
+        else
+          await tx.planLine.update({
+            where: { id: line.id },
+            data: { amountCents: adj.amountCents },
+          });
+      }
+      const plan = await tx.monthlyPlan.findUniqueOrThrow({
+        where: { id: found.id },
+        include: { lines: { orderBy: { sortOrder: 'asc' } } },
+      });
 
       const salaryCents = options.salaryCents ?? plan.salaryCents;
       const gratificationCents =
@@ -75,17 +129,19 @@ export class PlansService {
 
       const label = monthStart.slice(0, 7);
       const inputs: MovementInput[] = [];
-      inputs.push({
-        type: 'INCOME',
-        occurredOn: options.payDate,
-        amountCents: salaryCents,
-        toFundId: available.id,
-        note: `Sueldo ${label}`,
-      });
+      if (salaryCents > 0) {
+        inputs.push({
+          type: 'INCOME',
+          occurredOn: payDate,
+          amountCents: salaryCents,
+          toFundId: available.id,
+          note: `Sueldo ${label}`,
+        });
+      }
       if (gratificationCents > 0) {
         inputs.push({
           type: 'INCOME',
-          occurredOn: options.payDate,
+          occurredOn: payDate,
           amountCents: gratificationCents,
           toFundId: available.id,
           note: `Gratificación ${label}`,
@@ -93,9 +149,10 @@ export class PlansService {
       }
       for (const line of plan.lines) {
         const base = {
-          occurredOn: options.payDate,
+          occurredOn: payDate,
           amountCents: line.amountCents,
           note: `${line.label} (plan ${label})`,
+          planLineId: line.id,
         };
         if (line.kind === 'FIXED_EXPENSE') {
           inputs.push({
@@ -119,6 +176,8 @@ export class PlansService {
           });
         }
       }
+      if (inputs.length === 0)
+        throw new BadRequestException('No hay nada que confirmar este mes');
       await this.movements.insertMany(tx, inputs);
 
       await tx.monthlyPlan.update({
@@ -130,13 +189,16 @@ export class PlansService {
           gratificationCents,
         },
       });
-      const surplusCents =
-        salaryCents + gratificationCents - salaryLines - gratLines;
-      return { month: label, movementsCreated: inputs.length, surplusCents };
+      return {
+        month: label,
+        movementsCreated: inputs.length,
+        surplusCents:
+          salaryCents + gratificationCents - salaryLines - gratLines,
+      };
     });
   }
 
-  async list() {
+  async list(): Promise<PlanSummaryDto[]> {
     const plans = await this.prisma.monthlyPlan.findMany({
       orderBy: { month: 'asc' },
       include: { lines: true },
@@ -148,5 +210,78 @@ export class PlansService {
       gratificationCents: p.gratificationCents,
       plannedCents: p.lines.reduce((s, l) => s + l.amountCents, 0),
     }));
+  }
+
+  /** Detalle de un mes: lo planeado frente a lo realmente registrado. */
+  async detail(month: string): Promise<PlanDetailDto> {
+    const first = parseMonth(month);
+    const plan = await this.prisma.monthlyPlan.findUnique({
+      where: { month: toDbDate(first) },
+      include: {
+        lines: {
+          orderBy: { sortOrder: 'asc' },
+          include: { fund: true, category: true, movements: true },
+        },
+      },
+    });
+    if (!plan) throw new NotFoundException(`No hay plan para ${month}`);
+
+    const confirmed = plan.status === 'CONFIRMED';
+    const window = { gte: toDbDate(first), lt: nextMonthStart(first) };
+    const personal = await this.prisma.fund.findFirst({
+      where: { kind: 'PERSONAL', archived: false },
+    });
+    const [incomeAgg, spentAgg] = await Promise.all([
+      confirmed
+        ? this.prisma.movement.aggregate({
+            _sum: { amountCents: true },
+            where: { type: 'INCOME', occurredOn: window },
+          })
+        : null,
+      personal
+        ? this.prisma.movement.aggregate({
+            _sum: { amountCents: true },
+            where: {
+              type: 'EXPENSE',
+              fromFundId: personal.id,
+              occurredOn: window,
+            },
+          })
+        : null,
+    ]);
+
+    const plannedCents = plan.lines.reduce((s, l) => s + l.amountCents, 0);
+    const incomePlanned = plan.salaryCents + plan.gratificationCents;
+    return {
+      month,
+      status: plan.status,
+      confirmedAt: plan.confirmedAt?.toISOString() ?? null,
+      salaryCents: plan.salaryCents,
+      gratificationCents: plan.gratificationCents,
+      plannedCents,
+      differenceCents: incomePlanned - plannedCents,
+      income: {
+        plannedCents: incomePlanned,
+        realCents: confirmed ? (incomeAgg?._sum.amountCents ?? 0) : null,
+      },
+      personalSpending: {
+        budgetCents: plan.lines
+          .filter((l) => personal && l.fundId === personal.id)
+          .reduce((s, l) => s + l.amountCents, 0),
+        spentCents: spentAgg?._sum.amountCents ?? 0,
+      },
+      lines: plan.lines.map((l) => ({
+        id: l.id,
+        source: l.source,
+        kind: l.kind,
+        label: l.label,
+        amountCents: l.amountCents,
+        fundName: l.fund?.name ?? null,
+        categoryName: l.category?.name ?? null,
+        realCents: confirmed
+          ? l.movements.reduce((s, m) => s + m.amountCents, 0)
+          : null,
+      })),
+    };
   }
 }

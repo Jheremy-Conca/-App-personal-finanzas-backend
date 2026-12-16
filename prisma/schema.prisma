@@ -94,6 +94,7 @@ model Movement {
   toFundId    String?      @db.Uuid
   categoryId  String?      @db.Uuid
   loanId      String?      @db.Uuid
+  planLineId  String?      @db.Uuid // línea del plan que generó este movimiento (si vino del día de pago)
   note        String?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
@@ -102,12 +103,14 @@ model Movement {
   toFund   Fund?     @relation("MovementTo", fields: [toFundId], references: [id])
   category Category? @relation(fields: [categoryId], references: [id])
   loan     Loan?     @relation(fields: [loanId], references: [id])
+  planLine PlanLine? @relation(fields: [planLineId], references: [id], onDelete: SetNull)
 
   @@index([occurredOn])
   @@index([fromFundId])
   @@index([toFundId])
   @@index([categoryId])
   @@index([loanId])
+  @@index([planLineId])
 }
 
 model Category {
@@ -170,9 +173,10 @@ model PlanLine {
   categoryId  String?      @db.Uuid // categoría (FIXED_EXPENSE)
   sortOrder   Int          @default(0)
 
-  plan     MonthlyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
-  fund     Fund?       @relation(fields: [fundId], references: [id])
-  category Category?   @relation(fields: [categoryId], references: [id])
+  plan      MonthlyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  fund      Fund?       @relation(fields: [fundId], references: [id])
+  category  Category?   @relation(fields: [categoryId], references: [id])
+  movements Movement[]
 
   @@index([planId])
 }

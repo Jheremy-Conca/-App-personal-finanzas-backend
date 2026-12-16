@@ -6,6 +6,10 @@ export class GoalDto {
   /** La meta que se está persiguiendo ahora en ese fondo. */
   active!: boolean;
   percent!: number;
+  /** Ya alcanzada con el saldo actual. */
+  reached!: boolean;
+  /** Mes estimado (YYYY-MM) en que se alcanza según los aportes del plan; null si no hay plan que alcance. */
+  estimatedMonth!: string | null;
 }
 
 export class FundDto {

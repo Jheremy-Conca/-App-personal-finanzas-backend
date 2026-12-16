@@ -378,6 +378,103 @@
         ]
       }
     },
+    "/plans": {
+      "get": {
+        "operationId": "listPlans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlanSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Meses del plan con su estado",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/plans/{month}": {
+      "get": {
+        "operationId": "getPlan",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Un mes: lo planeado frente a lo real (month = YYYY-MM)",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/plans/{month}/confirm": {
+      "post": {
+        "operationId": "confirmPlan",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmPlanResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Día de pago: confirma el reparto del mes (todo o nada). 409 si falta dinero.",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "operationId": "login",
@@ -486,6 +583,13 @@
           },
           "percent": {
             "type": "number"
+          },
+          "reached": {
+            "type": "boolean"
+          },
+          "estimatedMonth": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -494,7 +598,9 @@
           "targetCents",
           "achievedOn",
           "active",
-          "percent"
+          "percent",
+          "reached",
+          "estimatedMonth"
         ]
       },
       "FundDto": {
@@ -979,6 +1085,240 @@
           "goals",
           "loan",
           "nextStep"
+        ]
+      },
+      "PlanSummaryDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "CONFIRMED"
+            ]
+          },
+          "salaryCents": {
+            "type": "number"
+          },
+          "gratificationCents": {
+            "type": "number"
+          },
+          "plannedCents": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "month",
+          "status",
+          "salaryCents",
+          "gratificationCents",
+          "plannedCents"
+        ]
+      },
+      "IncomeComparisonDto": {
+        "type": "object",
+        "properties": {
+          "plannedCents": {
+            "type": "number"
+          },
+          "realCents": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "plannedCents",
+          "realCents"
+        ]
+      },
+      "PersonalSpendingDto": {
+        "type": "object",
+        "properties": {
+          "budgetCents": {
+            "type": "number"
+          },
+          "spentCents": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "budgetCents",
+          "spentCents"
+        ]
+      },
+      "PlanLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "SALARY",
+              "GRATIFICATION"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "LOAN_PAYMENT",
+              "FIXED_EXPENSE",
+              "FUND_TRANSFER"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "number"
+          },
+          "fundName": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "realCents": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "kind",
+          "label",
+          "amountCents",
+          "fundName",
+          "categoryName",
+          "realCents"
+        ]
+      },
+      "PlanDetailDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "CONFIRMED"
+            ]
+          },
+          "confirmedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "salaryCents": {
+            "type": "number"
+          },
+          "gratificationCents": {
+            "type": "number"
+          },
+          "plannedCents": {
+            "type": "number"
+          },
+          "differenceCents": {
+            "type": "number"
+          },
+          "income": {
+            "$ref": "#/components/schemas/IncomeComparisonDto"
+          },
+          "personalSpending": {
+            "$ref": "#/components/schemas/PersonalSpendingDto"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanLineDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "status",
+          "confirmedAt",
+          "salaryCents",
+          "gratificationCents",
+          "plannedCents",
+          "differenceCents",
+          "income",
+          "personalSpending",
+          "lines"
+        ]
+      },
+      "LineAdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "Nuevo monto en céntimos. 0 = quitar la línea este mes."
+          }
+        },
+        "required": [
+          "id",
+          "amountCents"
+        ]
+      },
+      "ConfirmPlanDto": {
+        "type": "object",
+        "properties": {
+          "payDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Día de cobro (YYYY-MM-DD). Por defecto, hoy en Lima."
+          },
+          "salaryCents": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "Sueldo real, si no es el esperado"
+          },
+          "gratificationCents": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "lines": {
+            "description": "Ajustes a los montos propuestos",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineAdjustmentDto"
+            }
+          }
+        }
+      },
+      "ConfirmPlanResultDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "movementsCreated": {
+            "type": "number"
+          },
+          "surplusCents": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "month",
+          "movementsCreated",
+          "surplusCents"
         ]
       },
       "LoginDto": {
