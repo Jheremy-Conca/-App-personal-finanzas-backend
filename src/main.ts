@@ -1,19 +1,24 @@
+import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule } from '@nestjs/swagger';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
+import { loadEnv } from './config/env.js';
 import { buildOpenApiDocument, setupApp } from './setup-app.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const env = loadEnv();
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   setupApp(app);
-  app.enableCors({
-    origin: process.env.WEB_ORIGIN ?? 'http://localhost:3001',
-    credentials: true,
-  });
-  const document = buildOpenApiDocument(app);
-  SwaggerModule.setup('docs', app, document, {
-    jsonDocumentUrl: 'openapi.json',
-  });
-  await app.listen(process.env.PORT ?? 3000);
+  if (process.env.TRUST_PROXY)
+    app.set('trust proxy', Number(process.env.TRUST_PROXY));
+  app.enableCors({ origin: env.webOrigin, credentials: true });
+  // La documentación pública solo en desarrollo
+  if (!env.isProduction) {
+    SwaggerModule.setup('docs', app, buildOpenApiDocument(app), {
+      jsonDocumentUrl: 'openapi.json',
+    });
+  }
+  await app.listen(env.port);
 }
 await bootstrap();

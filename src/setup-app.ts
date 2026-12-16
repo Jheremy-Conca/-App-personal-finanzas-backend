@@ -1,8 +1,12 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 
 /** Configuración común de la app (la usan main.ts y las pruebas). */
 export function setupApp(app: INestApplication): void {
+  app.use(helmet());
+  app.use(cookieParser());
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true, // descarta campos no declarados
@@ -15,8 +19,11 @@ export function setupApp(app: INestApplication): void {
 export function buildOpenApiDocument(app: INestApplication) {
   const config = new DocumentBuilder()
     .setTitle('Finanzas API')
-    .setDescription('Finanzas personales. Dinero en céntimos (enteros).')
+    .setDescription(
+      'Finanzas personales. Dinero en céntimos (enteros). Sesión por cookie; en POST/PATCH/DELETE enviar X-CSRF-Token.',
+    )
     .setVersion('0.1.0')
+    .addCookieAuth('sid')
     .build();
   return SwaggerModule.createDocument(app, config);
 }
