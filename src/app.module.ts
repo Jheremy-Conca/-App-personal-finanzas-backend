@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module.js';
+import { BackupController } from './backup/backup.controller.js';
+import { BackupService } from './backup/backup.service.js';
+import { ReportsController } from './reports/reports.controller.js';
+import { ReportsService } from './reports/reports.service.js';
 import { CategoriesController } from './categories/categories.controller.js';
 import { FundsController } from './funds/funds.controller.js';
 import { FundsService } from './funds/funds.service.js';
@@ -24,7 +28,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
     LoansController,
     SummaryController,
     PlansController,
-    SummaryController,
+    ReportsController,
+    BackupController,
   ],
   providers: [
     FundsService,
@@ -32,6 +37,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
     LoansService,
     PlansService,
     SummaryService,
+    ReportsService,
+    BackupService,
   ],
 })
 export class AppModule {}
