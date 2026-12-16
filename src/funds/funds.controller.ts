@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { FundDto } from './funds.dto.js';
 import { FundsService } from './funds.service.js';
 
 @ApiTags('funds')
@@ -12,7 +13,8 @@ export class FundsController {
     operationId: 'listFunds',
     summary: 'Fondos con saldo (calculado) y metas',
   })
-  list() {
+  @ApiOkResponse({ type: [FundDto] })
+  list(): Promise<FundDto[]> {
     return this.funds.list();
   }
 }

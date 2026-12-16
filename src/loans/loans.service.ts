@@ -2,13 +2,14 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { firstOfMonth, fromDbDate, todayInLima } from '../common/dates.js';
 import type { Db } from '../common/balances.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { LoanDto } from './loan.dto.js';
 import { debtAt, projectPayoff } from './loan-math.js';
 
 @Injectable()
 export class LoansService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getSummary(asOf: string = todayInLima()) {
+  async getSummary(asOf: string = todayInLima()): Promise<LoanDto> {
     const loan = await this.prisma.loan.findFirst({
       orderBy: { createdAt: 'asc' },
     });
@@ -78,7 +79,7 @@ export class LoansService {
     };
   }
 
-  async setInterest(monthlyInterestBps: number) {
+  async setInterest(monthlyInterestBps: number): Promise<LoanDto> {
     const loan = await this.prisma.loan.findFirst({
       orderBy: { createdAt: 'asc' },
     });

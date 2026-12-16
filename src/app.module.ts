@@ -8,6 +8,8 @@ import { LoansController } from './loans/loans.controller.js';
 import { LoansService } from './loans/loans.service.js';
 import { MovementsController } from './movements/movements.controller.js';
 import { MovementsService } from './movements/movements.service.js';
+import { SummaryController } from './summary/summary.controller.js';
+import { SummaryService } from './summary/summary.service.js';
 import { PlansService } from './plans/plans.service.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -19,7 +21,15 @@ import { PrismaModule } from './prisma/prisma.module.js';
     CategoriesController,
     MovementsController,
     LoansController,
+    SummaryController,
+    SummaryController,
   ],
-  providers: [FundsService, MovementsService, LoansService, PlansService],
+  providers: [
+    FundsService,
+    MovementsService,
+    LoansService,
+    PlansService,
+    SummaryService,
+  ],
 })
 export class AppModule {}

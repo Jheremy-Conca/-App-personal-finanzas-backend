@@ -1,6 +1,12 @@
 import { Body, Controller, Get, Patch } from '@nestjs/common';
-import { ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
+import {
+  ApiOkResponse,
+  ApiOperation,
+  ApiProperty,
+  ApiTags,
+} from '@nestjs/swagger';
 import { IsInt, Max, Min } from 'class-validator';
+import { LoanDto } from './loan.dto.js';
 import { LoansService } from './loans.service.js';
 
 export class UpdateLoanInterestDto {
@@ -26,7 +32,8 @@ export class LoansController {
     operationId: 'getLoan',
     summary: 'Préstamo: pagos, deuda y fecha estimada de término',
   })
-  get() {
+  @ApiOkResponse({ type: LoanDto })
+  get(): Promise<LoanDto> {
     return this.loans.getSummary();
   }
 
@@ -35,7 +42,8 @@ export class LoansController {
     operationId: 'updateLoanInterest',
     summary: 'Cambiar el interés mensual (0 por defecto)',
   })
-  setInterest(@Body() dto: UpdateLoanInterestDto) {
+  @ApiOkResponse({ type: LoanDto })
+  setInterest(@Body() dto: UpdateLoanInterestDto): Promise<LoanDto> {
     return this.loans.setInterest(dto.monthlyInterestBps);
   }
 }

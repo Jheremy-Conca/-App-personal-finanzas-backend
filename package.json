@@ -25,7 +25,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "user:create": "tsx src/cli/create-user.ts",
-    "db:seed": "tsx src/cli/seed.ts"
+    "db:seed": "tsx src/cli/seed.ts",
+    "openapi:export": "nest build && node dist/cli/export-openapi.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.2",
