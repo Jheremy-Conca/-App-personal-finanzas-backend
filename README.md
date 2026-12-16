@@ -42,6 +42,10 @@ Dinero en céntimos enteros · saldos calculados desde movimientos · transferen
 | `POST/GET/PATCH/DELETE /movements` | registrar, buscar/filtrar, editar y eliminar |
 | `GET /summary` | datos de la pantalla de inicio |
 | `GET /plans` · `GET /plans/:mes` · `POST /plans/:mes/confirm` | plan mensual: lista, detalle planeado vs real, y confirmación del día de pago (todo o nada; 409 si falta dinero) |
+| `GET /reports/spending-by-category?from&to` | gastos (solo `EXPENSE`) por categoría con porcentaje |
+| `GET /reports/savings-evolution?from=AAAA-MM&to=AAAA-MM` | saldo de cierre de cada mes por fondo de ahorro + total (máx. 60 meses) |
+| `GET /export/json` · `GET /export/csv/:dataset` | respaldo completo; CSV de `movimientos`, `fondos`, `metas`, `plan`, `prestamo` (UTF-8 con BOM, protegido contra fórmulas de Excel) |
+| `POST /import/json` | restaura desde el JSON exportado: body `{ "confirm": "RESTAURAR", "backup": {…} }`. Valida todo y **reemplaza todos los datos financieros** en una sola transacción (si algo falla, no cambia nada). No toca usuario ni sesiones |
 | `GET /loan` · `PATCH /loan/interest` | préstamo: deuda, pagos, fecha estimada de término, interés (0 por defecto) |
 
 Al confirmar un mes, el plan original se conserva y tus ajustes se guardan aparte (`confirmedCents`); cada movimiento queda vinculado a su línea y a su plan, por eso "Plan vs Real" sigue funcionando aunque edites un movimiento o cobres en otro mes. `openapi.json` se regenera con `npm run openapi:export`.
