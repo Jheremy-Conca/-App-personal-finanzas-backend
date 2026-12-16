@@ -1,0 +1,22 @@
+# PostgreSQL solo para desarrollo local. Las credenciales salen de .env (no van en Git).
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-finanzas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:-finanzas}
+      TZ: America/Lima
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432' # solo accesible desde tu máquina
+    volumes:
+      - finanzas_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-finanzas}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  finanzas_pgdata:
