@@ -63,7 +63,8 @@ export class PlansService {
     month: string,
     options: ConfirmPlanOptions = {},
   ): Promise<ConfirmPlanResultDto> {
-    const monthStart = month.length === 7 ? parseMonth(month) : firstOfMonth(month);
+    const monthStart =
+      month.length === 7 ? parseMonth(month) : firstOfMonth(month);
     const payDate = options.payDate ?? todayInLima();
     if (!isIsoDate(payDate))
       throw new BadRequestException('Fecha de cobro inválida');
@@ -79,6 +80,7 @@ export class PlansService {
       if (found.status === 'CONFIRMED')
         throw new ConflictException('Este mes ya fue confirmado');
 
+      // Tus ajustes se guardan aparte: el monto planeado original se conserva para compararlo con lo real.
       for (const adj of options.lines ?? []) {
         const line = await tx.planLine.findFirst({
           where: { id: adj.id, planId: found.id },
@@ -87,18 +89,19 @@ export class PlansService {
           throw new BadRequestException(
             'Una de las líneas no pertenece a este plan',
           );
-        if (adj.amountCents === 0)
-          await tx.planLine.delete({ where: { id: line.id } });
-        else
-          await tx.planLine.update({
-            where: { id: line.id },
-            data: { amountCents: adj.amountCents },
-          });
+        await tx.planLine.update({
+          where: { id: line.id },
+          data: { confirmedCents: adj.amountCents },
+        });
       }
       const plan = await tx.monthlyPlan.findUniqueOrThrow({
         where: { id: found.id },
         include: { lines: { orderBy: { sortOrder: 'asc' } } },
       });
+      const effective = (l: {
+        amountCents: number;
+        confirmedCents: number | null;
+      }) => l.confirmedCents ?? l.amountCents;
 
       const salaryCents = options.salaryCents ?? plan.salaryCents;
       const gratificationCents =
@@ -107,7 +110,7 @@ export class PlansService {
       const sum = (source: 'SALARY' | 'GRATIFICATION') =>
         plan.lines
           .filter((l) => l.source === source)
-          .reduce((s, l) => s + l.amountCents, 0);
+          .reduce((s, l) => s + effective(l), 0);
       const salaryLines = sum('SALARY');
       const gratLines = sum('GRATIFICATION');
       const shortfall =
@@ -148,9 +151,10 @@ export class PlansService {
         });
       }
       for (const line of plan.lines) {
+        if (effective(line) === 0) continue; // línea quitada este mes
         const base = {
           occurredOn: payDate,
-          amountCents: line.amountCents,
+          amountCents: effective(line),
           note: `${line.label} (plan ${label})`,
           planLineId: line.id,
         };

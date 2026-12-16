@@ -163,15 +163,16 @@ model MonthlyPlan {
 }
 
 model PlanLine {
-  id          String       @id @default(uuid()) @db.Uuid
-  planId      String       @db.Uuid
-  source      PlanSource   @default(SALARY)
-  kind        PlanLineKind
-  label       String
-  amountCents Int
-  fundId      String?      @db.Uuid // destino (FUND_TRANSFER)
-  categoryId  String?      @db.Uuid // categoría (FIXED_EXPENSE)
-  sortOrder   Int          @default(0)
+  id             String       @id @default(uuid()) @db.Uuid
+  planId         String       @db.Uuid
+  source         PlanSource   @default(SALARY)
+  kind           PlanLineKind
+  label          String
+  amountCents    Int
+  confirmedCents Int? // monto ajustado al confirmar el día de pago (0 = se quitó). El plan original no se pierde.
+  fundId         String?      @db.Uuid // destino (FUND_TRANSFER)
+  categoryId     String?      @db.Uuid // categoría (FIXED_EXPENSE)
+  sortOrder      Int          @default(0)
 
   plan      MonthlyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
   fund      Fund?       @relation(fields: [fundId], references: [id])

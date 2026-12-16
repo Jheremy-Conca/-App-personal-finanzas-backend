@@ -111,16 +111,19 @@ describe('Plan mensual y día de pago (e2e)', () => {
     ).body;
     // reparto = 143000 − 30000 (emergencia) + 2000 (servicios) = 115000 → sobran 160000 − 115000 = 45000
     expect(res.surplusCents).toBe(45_000);
+    expect(res.movementsCreated).toBe(10); // 11 − la línea quitada
     const f = await funds();
     expect(f['Disponible']).toBe(10_000 + 45_000);
     expect(f['Emergencia']).toBe(110_000);
     const d = (await c.get('/plans/2027-01')).body;
+    // el plan ORIGINAL se conserva: así se ve la diferencia con lo real
     expect(
       d.lines.find((l: { label: string }) => l.label === 'Emergencia'),
-    ).toBeUndefined();
+    ).toMatchObject({ amountCents: 30_000, realCents: 0 });
     expect(
       d.lines.find((l: { label: string }) => l.label === 'Servicios'),
-    ).toMatchObject({ amountCents: 12_000, realCents: 12_000 });
+    ).toMatchObject({ amountCents: 10_000, realCents: 12_000 });
+    expect(d.plannedCents).toBe(143_000);
   });
 
   it('si falta dinero avisa cuánto, no confirma y no guarda nada', async () => {
@@ -143,9 +146,12 @@ describe('Plan mensual y día de pago (e2e)', () => {
         lines: [{ id: plan.lines[0].id, amountCents: 1 }],
       })
       .expect(409);
-    expect((await c.get('/plans/2027-01')).body.lines[0].amountCents).toBe(
-      plan.lines[0].amountCents,
-    );
+    // el ajuste se deshizo junto con todo lo demás (todo o nada)
+    expect(
+      await ctx.prisma.planLine.count({
+        where: { confirmedCents: { not: null } },
+      }),
+    ).toBe(0);
   });
 
   it('no deja confirmar dos veces ni usar líneas de otro mes', async () => {
