@@ -137,6 +137,7 @@ export class PlansService {
           type: 'INCOME',
           occurredOn: payDate,
           amountCents: salaryCents,
+          planId: plan.id,
           toFundId: available.id,
           note: `Sueldo ${label}`,
         });
@@ -146,6 +147,7 @@ export class PlansService {
           type: 'INCOME',
           occurredOn: payDate,
           amountCents: gratificationCents,
+          planId: plan.id,
           toFundId: available.id,
           note: `Gratificación ${label}`,
         });
@@ -157,6 +159,7 @@ export class PlansService {
           amountCents: effective(line),
           note: `${line.label} (plan ${label})`,
           planLineId: line.id,
+          planId: plan.id,
         };
         if (line.kind === 'FIXED_EXPENSE') {
           inputs.push({
@@ -189,8 +192,8 @@ export class PlansService {
         data: {
           status: 'CONFIRMED',
           confirmedAt: new Date(),
-          salaryCents,
-          gratificationCents,
+          actualSalaryCents: salaryCents,
+          actualGratificationCents: gratificationCents,
         },
       });
       return {
@@ -239,7 +242,7 @@ export class PlansService {
       confirmed
         ? this.prisma.movement.aggregate({
             _sum: { amountCents: true },
-            where: { type: 'INCOME', occurredOn: window },
+            where: { type: 'INCOME', planId: plan.id }, // por vínculo: se cobre el día que se cobre
           })
         : null,
       personal

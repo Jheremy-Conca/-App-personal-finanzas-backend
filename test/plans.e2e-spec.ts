@@ -126,6 +126,20 @@ describe('Plan mensual y día de pago (e2e)', () => {
     expect(d.plannedCents).toBe(143_000);
   });
 
+  it('el sueldo real no pisa lo planeado, y el ingreso real cuenta aunque cobres otro día o mes', async () => {
+    // cobras el 16 de diciembre el reparto de ENERO
+    await c
+      .post('/plans/2027-01/confirm', {
+        payDate: '2026-12-16',
+        salaryCents: 150_000,
+      })
+      .expect(200);
+    const d = (await c.get('/plans/2027-01')).body;
+    expect(d.salaryCents).toBe(143_000); // lo planeado queda igual
+    expect(d.income).toEqual({ plannedCents: 143_000, realCents: 150_000 });
+    expect((await c.get('/plans')).body[0].salaryCents).toBe(143_000);
+  });
+
   it('si falta dinero avisa cuánto, no confirma y no guarda nada', async () => {
     const before = await ctx.prisma.movement.count();
     const res = await c

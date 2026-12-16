@@ -94,16 +94,18 @@ model Movement {
   toFundId    String?      @db.Uuid
   categoryId  String?      @db.Uuid
   loanId      String?      @db.Uuid
+  planId      String?      @db.Uuid // plan (mes) que generó este movimiento: sueldo, gratificación y líneas
   planLineId  String?      @db.Uuid // línea del plan que generó este movimiento (si vino del día de pago)
   note        String?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
-  fromFund Fund?     @relation("MovementFrom", fields: [fromFundId], references: [id])
-  toFund   Fund?     @relation("MovementTo", fields: [toFundId], references: [id])
-  category Category? @relation(fields: [categoryId], references: [id])
-  loan     Loan?     @relation(fields: [loanId], references: [id])
-  planLine PlanLine? @relation(fields: [planLineId], references: [id], onDelete: SetNull)
+  fromFund Fund?        @relation("MovementFrom", fields: [fromFundId], references: [id])
+  toFund   Fund?        @relation("MovementTo", fields: [toFundId], references: [id])
+  category Category?    @relation(fields: [categoryId], references: [id])
+  loan     Loan?        @relation(fields: [loanId], references: [id])
+  planLine PlanLine?    @relation(fields: [planLineId], references: [id], onDelete: SetNull)
+  plan     MonthlyPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
 
   @@index([occurredOn])
   @@index([fromFundId])
@@ -111,6 +113,7 @@ model Movement {
   @@index([categoryId])
   @@index([loanId])
   @@index([planLineId])
+  @@index([planId])
 }
 
 model Category {
@@ -153,13 +156,16 @@ enum PlanLineKind {
 }
 
 model MonthlyPlan {
-  id                 String     @id @default(uuid()) @db.Uuid
-  month              DateTime   @unique @db.Date // primer día del mes
-  salaryCents        Int // sueldo esperado (o real, una vez confirmado)
-  gratificationCents Int        @default(0) // gratificación estimada (julio / diciembre)
-  status             PlanStatus @default(DRAFT)
-  confirmedAt        DateTime?
-  lines              PlanLine[]
+  id                       String     @id @default(uuid()) @db.Uuid
+  month                    DateTime   @unique @db.Date // primer día del mes
+  salaryCents              Int // sueldo esperado (o real, una vez confirmado)
+  gratificationCents       Int        @default(0) // gratificación estimada (julio / diciembre)
+  status                   PlanStatus @default(DRAFT)
+  actualSalaryCents        Int? // sueldo realmente cobrado (el esperado queda en salaryCents)
+  actualGratificationCents Int? // gratificación realmente cobrada
+  movements                Movement[]
+  confirmedAt              DateTime?
+  lines                    PlanLine[]
 }
 
 model PlanLine {
