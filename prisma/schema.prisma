@@ -1,0 +1,178 @@
+// Modelo de datos de finanzas-api.
+// REGLAS:
+//  - Todo el dinero son ENTEROS en céntimos (S/ 12.50 = 1250). Nunca Float/Decimal.
+//  - NO existe columna "saldo": el saldo de un fondo se calcula sumando movimientos.
+//  - Fechas de negocio (occurredOn, month) son solo fecha (sin hora), en calendario America/Lima.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Acceso (un solo usuario) ─────────────
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  username     String    @unique
+  passwordHash String // Argon2id
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String   @unique // SHA-256 del token de la cookie; el token en claro nunca se guarda
+  csrfToken String // token anti-CSRF ligado a la sesión
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ───────────── Fondos y metas ─────────────
+
+enum FundKind {
+  AVAILABLE // dinero libre sin asignar ("Disponible")
+  PERSONAL // gastos personales del mes
+  SAVINGS // ahorro / meta (emergencia, tarjeta de video, Dota 2, monitor, meta grande, estudios)
+  CTS // se registra aparte y NO cuenta como disponible
+}
+
+model Fund {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  kind      FundKind
+  sortOrder Int      @default(0)
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  goals     Goal[]
+  outgoing  Movement[] @relation("MovementFrom")
+  incoming  Movement[] @relation("MovementTo")
+  planLines PlanLine[]
+}
+
+// Una meta es un objetivo de monto sobre un fondo. Un fondo puede tener varias en
+// secuencia (emergencia: 2500 y luego 3100). % = saldo del fondo / meta activa.
+model Goal {
+  id          String    @id @default(uuid()) @db.Uuid
+  fundId      String    @db.Uuid
+  name        String
+  targetCents Int
+  sortOrder   Int       @default(0)
+  achievedOn  DateTime? @db.Date
+  createdAt   DateTime  @default(now())
+  fund        Fund      @relation(fields: [fundId], references: [id])
+
+  @@index([fundId])
+}
+
+// ───────────── Movimientos (la única fuente de verdad del dinero) ─────────────
+
+enum MovementType {
+  OPENING // saldo inicial de un fondo (no cuenta como ingreso en reportes)
+  INCOME // entra dinero de afuera: sueldo, gratificación, extra   → toFund
+  EXPENSE // sale dinero de verdad                                   ← fromFund + categoría
+  TRANSFER // mueve dinero entre fondos (NO es gasto)                fromFund → toFund
+  LOAN_PAYMENT // paga el préstamo: baja la deuda y el fondo         ← fromFund + loan
+  ADJUSTMENT // corrección explícita de saldo (con nota)
+}
+
+model Movement {
+  id          String       @id @default(uuid()) @db.Uuid
+  type        MovementType
+  occurredOn  DateTime     @db.Date
+  amountCents Int // siempre > 0 (se valida con CHECK en la base)
+  fromFundId  String?      @db.Uuid
+  toFundId    String?      @db.Uuid
+  categoryId  String?      @db.Uuid
+  loanId      String?      @db.Uuid
+  note        String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  fromFund Fund?     @relation("MovementFrom", fields: [fromFundId], references: [id])
+  toFund   Fund?     @relation("MovementTo", fields: [toFundId], references: [id])
+  category Category? @relation(fields: [categoryId], references: [id])
+  loan     Loan?     @relation(fields: [loanId], references: [id])
+
+  @@index([occurredOn])
+  @@index([fromFundId])
+  @@index([toFundId])
+  @@index([categoryId])
+  @@index([loanId])
+}
+
+model Category {
+  id        String     @id @default(uuid()) @db.Uuid
+  name      String     @unique
+  sortOrder Int        @default(0)
+  archived  Boolean    @default(false)
+  movements Movement[]
+  planLines PlanLine[]
+}
+
+// ───────────── Préstamo ─────────────
+
+model Loan {
+  id                 String     @id @default(uuid()) @db.Uuid
+  name               String
+  principalCents     Int
+  monthlyInterestBps Int        @default(0) // interés mensual en puntos básicos (100 = 1 %). 0 por defecto
+  startedOn          DateTime   @db.Date
+  createdAt          DateTime   @default(now())
+  payments           Movement[] // movimientos LOAN_PAYMENT; deuda = principal - pagos
+}
+
+// ───────────── Plan mensual ─────────────
+
+enum PlanStatus {
+  DRAFT // propuesto, editable
+  CONFIRMED // confirmado el día de pago: ya generó sus movimientos
+}
+
+enum PlanSource {
+  SALARY
+  GRATIFICATION
+}
+
+enum PlanLineKind {
+  FIXED_EXPENSE // gasto fijo (servicios, internet, comida, mamá, hermana)
+  FUND_TRANSFER // transferencia a un fondo (emergencia, meta grande, gastos personales…)
+  LOAN_PAYMENT // cuota del préstamo
+}
+
+model MonthlyPlan {
+  id                 String     @id @default(uuid()) @db.Uuid
+  month              DateTime   @unique @db.Date // primer día del mes
+  salaryCents        Int // sueldo esperado (o real, una vez confirmado)
+  gratificationCents Int        @default(0) // gratificación estimada (julio / diciembre)
+  status             PlanStatus @default(DRAFT)
+  confirmedAt        DateTime?
+  lines              PlanLine[]
+}
+
+model PlanLine {
+  id          String       @id @default(uuid()) @db.Uuid
+  planId      String       @db.Uuid
+  source      PlanSource   @default(SALARY)
+  kind        PlanLineKind
+  label       String
+  amountCents Int
+  fundId      String?      @db.Uuid // destino (FUND_TRANSFER)
+  categoryId  String?      @db.Uuid // categoría (FIXED_EXPENSE)
+  sortOrder   Int          @default(0)
+
+  plan     MonthlyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  fund     Fund?       @relation(fields: [fundId], references: [id])
+  category Category?   @relation(fields: [categoryId], references: [id])
+
+  @@index([planId])
+}
