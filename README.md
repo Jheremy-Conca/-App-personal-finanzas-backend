@@ -3,7 +3,7 @@
 API de finanzas personales para **un solo usuario** (Perú: soles, zona horaria America/Lima).
 NestJS 12 · TypeScript estricto · PostgreSQL 17 · Prisma 7 · OpenAPI (Swagger).
 
-> Estado: **Fase 2** (backend): autenticación, fondos, movimientos, préstamo, plan mensual (confirmación), seed y pruebas.
+> Estado: **Fase 4**: autenticación, fondos y metas (con fecha estimada), movimientos, préstamo, plan mensual (día de pago y plan vs real), resumen de inicio, seed y pruebas.
 
 ## Requisitos
 Node ≥ 22.18, npm, Docker (para PostgreSQL local).
@@ -40,9 +40,11 @@ Dinero en céntimos enteros · saldos calculados desde movimientos · transferen
 | `GET /funds` | fondos con saldo calculado y metas (% de avance) |
 | `GET /categories` | categorías |
 | `POST/GET/PATCH/DELETE /movements` | registrar, buscar/filtrar, editar y eliminar |
+| `GET /summary` | datos de la pantalla de inicio |
+| `GET /plans` · `GET /plans/:mes` · `POST /plans/:mes/confirm` | plan mensual: lista, detalle planeado vs real, y confirmación del día de pago (todo o nada; 409 si falta dinero) |
 | `GET /loan` · `PATCH /loan/interest` | préstamo: deuda, pagos, fecha estimada de término, interés (0 por defecto) |
 
-La confirmación del plan del mes (`PlansService.confirm`) ya existe y está probada; su pantalla y endpoint llegan en la Fase 4.
+Al confirmar un mes, el plan original se conserva y tus ajustes se guardan aparte (`confirmedCents`); cada movimiento queda vinculado a su línea y a su plan, por eso "Plan vs Real" sigue funcionando aunque edites un movimiento o cobres en otro mes. `openapi.json` se regenera con `npm run openapi:export`.
 
 ## Seguridad
 - Contraseña con **Argon2id**; mínimo 12 caracteres; un solo usuario.
