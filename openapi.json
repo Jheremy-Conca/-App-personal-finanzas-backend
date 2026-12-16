@@ -475,6 +475,162 @@
         ]
       }
     },
+    "/reports/spending-by-category": {
+      "get": {
+        "operationId": "getSpendingByCategory",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "Incluido",
+            "schema": {
+              "example": "2027-01-31",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendingReportDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Gastos por categoría en un rango de fechas",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/reports/savings-evolution": {
+      "get": {
+        "operationId": "getSavingsEvolution",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Por defecto: el primer mes con movimientos de ahorro",
+            "schema": {
+              "example": "2026-12",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Por defecto: el mes actual (Lima)",
+            "schema": {
+              "example": "2027-12",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingsReportDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Evolución del ahorro: saldo al cierre de cada mes",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/export/json": {
+      "get": {
+        "operationId": "exportJson",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Descarga todo (sin usuario ni contraseña) en un JSON para respaldo",
+        "tags": [
+          "backup"
+        ]
+      }
+    },
+    "/export/csv/{dataset}": {
+      "get": {
+        "operationId": "exportCsv",
+        "parameters": [
+          {
+            "name": "dataset",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Descarga un CSV: movimientos, fondos, metas, plan o prestamo",
+        "tags": [
+          "backup"
+        ]
+      }
+    },
+    "/import/json": {
+      "post": {
+        "operationId": "restoreJson",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Restaura desde el JSON exportado. REEMPLAZA todos los datos actuales (todo o nada).",
+        "tags": [
+          "backup"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "operationId": "login",
@@ -1319,6 +1475,155 @@
           "month",
           "movementsCreated",
           "surplusCents"
+        ]
+      },
+      "CategorySpendingDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "totalCents": {
+            "type": "number"
+          },
+          "percent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "categoryId",
+          "name",
+          "totalCents",
+          "percent"
+        ]
+      },
+      "SpendingReportDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "totalCents": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategorySpendingDto"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "totalCents",
+          "items"
+        ]
+      },
+      "SavingsSeriesDto": {
+        "type": "object",
+        "properties": {
+          "fundId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "balancesCents": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "fundId",
+          "name",
+          "balancesCents"
+        ]
+      },
+      "SavingsReportDto": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "totalCents": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "funds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavingsSeriesDto"
+            }
+          }
+        },
+        "required": [
+          "months",
+          "totalCents",
+          "funds"
+        ]
+      },
+      "RestoreDto": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "string",
+            "example": "RESTAURAR",
+            "description": "Confirmación explícita: esto reemplaza todos los datos"
+          },
+          "backup": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "El contenido del archivo JSON exportado"
+          }
+        },
+        "required": [
+          "confirm",
+          "backup"
+        ]
+      },
+      "RestoreResultDto": {
+        "type": "object",
+        "properties": {
+          "funds": {
+            "type": "number"
+          },
+          "movements": {
+            "type": "number"
+          },
+          "plans": {
+            "type": "number"
+          },
+          "goals": {
+            "type": "number"
+          },
+          "loans": {
+            "type": "number"
+          },
+          "categories": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "funds",
+          "movements",
+          "plans",
+          "goals",
+          "loans",
+          "categories"
         ]
       },
       "LoginDto": {

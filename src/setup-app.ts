@@ -6,6 +6,10 @@ import helmet from 'helmet';
 /** Configuración común de la app (la usan main.ts y las pruebas). */
 export function setupApp(app: INestApplication): void {
   app.use(helmet());
+  // Los respaldos pueden pesar más que el límite por defecto (100 kb)
+  (
+    app as unknown as { useBodyParser?: (type: string, opts: object) => void }
+  ).useBodyParser?.('json', { limit: '10mb' });
   app.use(cookieParser());
   app.useGlobalPipes(
     new ValidationPipe({
