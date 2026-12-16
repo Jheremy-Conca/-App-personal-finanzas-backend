@@ -65,18 +65,16 @@ describe('Plan 2027 completo (e2e)', () => {
       note: string,
     ) =>
       ctx.prisma.$transaction((tx) =>
-        ctx.app
-          .get(MovementsService)
-          .insertMany(tx, [
-            {
-              type: 'EXPENSE',
-              occurredOn,
-              amountCents: cents(amount),
-              fromFundId: f[fund],
-              categoryId: compras,
-              note,
-            },
-          ]),
+        ctx.app.get(MovementsService).insertMany(tx, [
+          {
+            type: 'EXPENSE',
+            occurredOn,
+            amountCents: cents(amount),
+            fromFundId: f[fund],
+            categoryId: compras,
+            note,
+          },
+        ]),
       );
 
     for (let m = 1; m <= 12; m++) {
