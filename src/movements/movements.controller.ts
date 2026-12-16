@@ -10,10 +10,18 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import {
   CreateMovementDto,
   ListMovementsQuery,
+  MovementDto,
+  MovementListDto,
   UpdateMovementDto,
 } from './movements.dto.js';
 import { MovementsService } from './movements.service.js';
@@ -29,7 +37,8 @@ export class MovementsController {
     summary:
       'Registrar ingreso, gasto, transferencia, pago de préstamo o ajuste',
   })
-  create(@Body() dto: CreateMovementDto) {
+  @ApiCreatedResponse({ type: MovementDto })
+  create(@Body() dto: CreateMovementDto): Promise<MovementDto> {
     return this.movements.create(dto);
   }
 
@@ -38,13 +47,15 @@ export class MovementsController {
     operationId: 'listMovements',
     summary: 'Buscar y filtrar movimientos',
   })
-  list(@Query() query: ListMovementsQuery) {
+  @ApiOkResponse({ type: MovementListDto })
+  list(@Query() query: ListMovementsQuery): Promise<MovementListDto> {
     return this.movements.list(query);
   }
 
   @Get(':id')
   @ApiOperation({ operationId: 'getMovement' })
-  get(@Param('id', ParseUUIDPipe) id: string) {
+  @ApiOkResponse({ type: MovementDto })
+  get(@Param('id', ParseUUIDPipe) id: string): Promise<MovementDto> {
     return this.movements.get(id);
   }
 
@@ -53,10 +64,11 @@ export class MovementsController {
     operationId: 'updateMovement',
     summary: 'Editar (el tipo no cambia)',
   })
+  @ApiOkResponse({ type: MovementDto })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateMovementDto,
-  ) {
+  ): Promise<MovementDto> {
     return this.movements.update(id, dto);
   }
 
@@ -66,6 +78,7 @@ export class MovementsController {
     operationId: 'deleteMovement',
     summary: 'Eliminar (la app pide confirmación antes)',
   })
+  @ApiNoContentResponse()
   async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.movements.remove(id);
   }

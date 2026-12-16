@@ -1,0 +1,1021 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "ok"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Estado del servicio",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/funds": {
+      "get": {
+        "operationId": "listFunds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FundDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fondos con saldo (calculado) y metas",
+        "tags": [
+          "funds"
+        ]
+      }
+    },
+    "/categories": {
+      "get": {
+        "operationId": "listCategories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "categories"
+        ]
+      }
+    },
+    "/movements": {
+      "post": {
+        "operationId": "createMovement",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMovementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Registrar ingreso, gasto, transferencia, pago de préstamo o ajuste",
+        "tags": [
+          "movements"
+        ]
+      },
+      "get": {
+        "operationId": "listMovements",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPENING",
+                "INCOME",
+                "EXPENSE",
+                "TRANSFER",
+                "LOAN_PAYMENT",
+                "ADJUSTMENT"
+              ]
+            }
+          },
+          {
+            "name": "fundId",
+            "required": false,
+            "in": "query",
+            "description": "Movimientos que entran o salen de este fondo",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Texto dentro de la nota",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementListDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Buscar y filtrar movimientos",
+        "tags": [
+          "movements"
+        ]
+      }
+    },
+    "/movements/{id}": {
+      "get": {
+        "operationId": "getMovement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "movements"
+        ]
+      },
+      "patch": {
+        "operationId": "updateMovement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMovementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Editar (el tipo no cambia)",
+        "tags": [
+          "movements"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteMovement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Eliminar (la app pide confirmación antes)",
+        "tags": [
+          "movements"
+        ]
+      }
+    },
+    "/loan": {
+      "get": {
+        "operationId": "getLoan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Préstamo: pagos, deuda y fecha estimada de término",
+        "tags": [
+          "loan"
+        ]
+      }
+    },
+    "/loan/interest": {
+      "patch": {
+        "operationId": "updateLoanInterest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLoanInterestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cambiar el interés mensual (0 por defecto)",
+        "tags": [
+          "loan"
+        ]
+      }
+    },
+    "/summary": {
+      "get": {
+        "operationId": "getSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pantalla de inicio: cuánto puedo gastar, metas, deuda y próximo paso",
+        "tags": [
+          "summary"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfoDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Iniciar sesión (cookie httpOnly)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "operationId": "getSession",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfoDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sesión actual",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Cerrar sesión",
+        "tags": [
+          "auth"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Finanzas API",
+    "description": "Finanzas personales. Dinero en céntimos (enteros). Sesión por cookie; en POST/PATCH/DELETE enviar X-CSRF-Token.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sid"
+      }
+    },
+    "schemas": {
+      "GoalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "targetCents": {
+            "type": "number"
+          },
+          "achievedOn": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "percent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "targetCents",
+          "achievedOn",
+          "active",
+          "percent"
+        ]
+      },
+      "FundDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "PERSONAL",
+              "SAVINGS",
+              "CTS"
+            ]
+          },
+          "balanceCents": {
+            "type": "number"
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "balanceCents",
+          "goals"
+        ]
+      },
+      "CategoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CreateMovementDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "OPENING",
+              "INCOME",
+              "EXPENSE",
+              "TRANSFER",
+              "LOAN_PAYMENT",
+              "ADJUSTMENT"
+            ],
+            "type": "string"
+          },
+          "occurredOn": {
+            "type": "string",
+            "example": "2026-12-16"
+          },
+          "amountCents": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000000,
+            "description": "Céntimos enteros (S/ 12.50 = 1250)"
+          },
+          "fromFundId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toFundId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "loanId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Solo pagos del préstamo; si falta se usa el único préstamo"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "type",
+          "occurredOn",
+          "amountCents"
+        ]
+      },
+      "FundRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "MovementDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "OPENING",
+              "INCOME",
+              "EXPENSE",
+              "TRANSFER",
+              "LOAN_PAYMENT",
+              "ADJUSTMENT"
+            ],
+            "type": "string"
+          },
+          "occurredOn": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "number"
+          },
+          "fromFund": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FundRefDto"
+              }
+            ]
+          },
+          "toFund": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FundRefDto"
+              }
+            ]
+          },
+          "category": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FundRefDto"
+              }
+            ]
+          },
+          "loanId": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "occurredOn",
+          "amountCents",
+          "fromFund",
+          "toFund",
+          "category",
+          "loanId",
+          "note",
+          "createdAt"
+        ]
+      },
+      "MovementListDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovementDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "items"
+        ]
+      },
+      "UpdateMovementDto": {
+        "type": "object",
+        "properties": {
+          "occurredOn": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "fromFundId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toFundId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "LoanPaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "occurredOn": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "occurredOn",
+          "amountCents",
+          "note"
+        ]
+      },
+      "LoanDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "principalCents": {
+            "type": "number"
+          },
+          "monthlyInterestBps": {
+            "type": "number"
+          },
+          "startedOn": {
+            "type": "string"
+          },
+          "paidCents": {
+            "type": "number"
+          },
+          "debtCents": {
+            "type": "number"
+          },
+          "progressPercent": {
+            "type": "number"
+          },
+          "estimatedPayoffMonth": {
+            "type": "string",
+            "nullable": true
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoanPaymentDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "principalCents",
+          "monthlyInterestBps",
+          "startedOn",
+          "paidCents",
+          "debtCents",
+          "progressPercent",
+          "estimatedPayoffMonth",
+          "payments"
+        ]
+      },
+      "UpdateLoanInterestDto": {
+        "type": "object",
+        "properties": {
+          "monthlyInterestBps": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "Interés mensual en puntos básicos (100 = 1 %). 0 = sin interés."
+          }
+        },
+        "required": [
+          "monthlyInterestBps"
+        ]
+      },
+      "SpendableDto": {
+        "type": "object",
+        "properties": {
+          "monthCents": {
+            "type": "number"
+          },
+          "weekCents": {
+            "type": "number"
+          },
+          "weeksLeft": {
+            "type": "number"
+          },
+          "personalCents": {
+            "type": "number"
+          },
+          "availableCents": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "monthCents",
+          "weekCents",
+          "weeksLeft",
+          "personalCents",
+          "availableCents"
+        ]
+      },
+      "GoalProgressDto": {
+        "type": "object",
+        "properties": {
+          "fundId": {
+            "type": "string"
+          },
+          "fundName": {
+            "type": "string"
+          },
+          "goalName": {
+            "type": "string"
+          },
+          "targetCents": {
+            "type": "number"
+          },
+          "balanceCents": {
+            "type": "number"
+          },
+          "percent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "fundId",
+          "fundName",
+          "goalName",
+          "targetCents",
+          "balanceCents",
+          "percent"
+        ]
+      },
+      "LoanBriefDto": {
+        "type": "object",
+        "properties": {
+          "debtCents": {
+            "type": "number"
+          },
+          "principalCents": {
+            "type": "number"
+          },
+          "progressPercent": {
+            "type": "number"
+          },
+          "estimatedPayoffMonth": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "debtCents",
+          "principalCents",
+          "progressPercent",
+          "estimatedPayoffMonth"
+        ]
+      },
+      "NextStepDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CONFIRM_PLAN",
+              "NONE"
+            ]
+          },
+          "month": {
+            "type": "string",
+            "nullable": true
+          },
+          "expectedSalaryCents": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "month",
+          "expectedSalaryCents"
+        ]
+      },
+      "SummaryDto": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string"
+          },
+          "spendable": {
+            "$ref": "#/components/schemas/SpendableDto"
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalProgressDto"
+            }
+          },
+          "loan": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LoanBriefDto"
+              }
+            ]
+          },
+          "nextStep": {
+            "$ref": "#/components/schemas/NextStepDto"
+          }
+        },
+        "required": [
+          "today",
+          "month",
+          "spendable",
+          "goals",
+          "loan",
+          "nextStep"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ]
+      },
+      "SessionInfoDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "csrfToken": {
+            "type": "string",
+            "description": "Enviar en la cabecera X-CSRF-Token en POST/PATCH/DELETE"
+          }
+        },
+        "required": [
+          "username",
+          "csrfToken"
+        ]
+      }
+    }
+  }
+}

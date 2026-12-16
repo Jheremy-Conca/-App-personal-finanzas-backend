@@ -106,3 +106,28 @@ export class ListMovementsQuery {
   @Max(200)
   limit?: number;
 }
+
+export class FundRefDto {
+  id!: string;
+  name!: string;
+}
+
+export class MovementDto {
+  id!: string;
+  type!: (typeof MOVEMENT_TYPES)[number];
+  occurredOn!: string;
+  amountCents!: number;
+  fromFund!: FundRefDto | null;
+  toFund!: FundRefDto | null;
+  category!: FundRefDto | null;
+  loanId!: string | null;
+  note!: string | null;
+  createdAt!: string;
+}
+
+export class MovementListDto {
+  total!: number;
+  page!: number;
+  limit!: number;
+  items!: MovementDto[];
+}

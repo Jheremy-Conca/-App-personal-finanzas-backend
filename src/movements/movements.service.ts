@@ -17,6 +17,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type {
   CreateMovementDto,
   ListMovementsQuery,
+  MovementDto,
+  MovementListDto,
   UpdateMovementDto,
 } from './movements.dto.js';
 import { type MovementKind, shapeError } from './movement-rules.js';
@@ -35,7 +37,7 @@ export interface MovementInput {
 const include = { fromFund: true, toFund: true, category: true } as const;
 type MovementRow = Prisma.MovementGetPayload<{ include: typeof include }>;
 
-export function toMovementView(m: MovementRow) {
+export function toMovementView(m: MovementRow): MovementDto {
   return {
     id: m.id,
     type: m.type,
@@ -57,14 +59,14 @@ export class MovementsService {
     private readonly loans: LoansService,
   ) {}
 
-  create(dto: CreateMovementDto) {
+  create(dto: CreateMovementDto): Promise<MovementDto> {
     return this.prisma.$transaction(async (tx) => {
       const [created] = await this.insertMany(tx, [dto]);
       return toMovementView(created!);
     });
   }
 
-  async update(id: string, dto: UpdateMovementDto) {
+  async update(id: string, dto: UpdateMovementDto): Promise<MovementDto> {
     return this.prisma.$transaction(async (tx) => {
       const old = await tx.movement.findUnique({ where: { id } });
       if (!old) throw new NotFoundException('Movimiento no encontrado');
@@ -107,13 +109,13 @@ export class MovementsService {
     });
   }
 
-  async get(id: string) {
+  async get(id: string): Promise<MovementDto> {
     const m = await this.prisma.movement.findUnique({ where: { id }, include });
     if (!m) throw new NotFoundException('Movimiento no encontrado');
     return toMovementView(m);
   }
 
-  async list(q: ListMovementsQuery) {
+  async list(q: ListMovementsQuery): Promise<MovementListDto> {
     const where: Prisma.MovementWhereInput = {
       type: q.type,
       categoryId: q.categoryId,

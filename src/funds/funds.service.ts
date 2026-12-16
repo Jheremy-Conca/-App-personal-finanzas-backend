@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { fundBalances } from '../common/balances.js';
 import { fromDbDate } from '../common/dates.js';
+import type { FundDto } from './funds.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class FundsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list() {
+  async list(): Promise<FundDto[]> {
     const [funds, balances] = await Promise.all([
       this.prisma.fund.findMany({
         where: { archived: false },
