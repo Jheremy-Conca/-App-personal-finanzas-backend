@@ -32,6 +32,7 @@ export interface MovementInput {
   categoryId?: string | null;
   loanId?: string | null;
   planLineId?: string | null;
+  planId?: string | null;
   note?: string | null;
 }
 
@@ -80,6 +81,7 @@ export class MovementsService {
         categoryId: dto.categoryId ?? old.categoryId,
         loanId: old.loanId,
         planLineId: old.planLineId,
+        planId: old.planId,
         note: dto.note ?? old.note,
       };
       await this.validateInput(tx, next);
@@ -193,6 +195,7 @@ export class MovementsService {
       categoryId: i.categoryId ?? null,
       loanId: i.loanId ?? null,
       planLineId: i.planLineId ?? null,
+      planId: i.planId ?? null,
       note: i.note?.trim() || null,
     };
   }
