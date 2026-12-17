@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{Y as e,et as t,nt as n,q as r}from"#entry";import{n as i,t as a}from"./99tLar5R.js";var o={},s={class:`mx-auto min-h-dvh max-w-md pb-24`},c=a(o,[[`render`,function(a,o){return t(),r(`div`,s,[n(a.$slots,`default`),e(i)])}]]);export{c as default};

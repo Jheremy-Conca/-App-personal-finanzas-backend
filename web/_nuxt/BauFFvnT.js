@@ -1,2 +1,0 @@
-//# allFunctionsCalledOnLoad
-import{$ as e,K as t,W as n,Z as r}from"#entry";import{n as i,t as a}from"./B2xsgoYq.js";var o={},s={class:`mx-auto min-h-dvh max-w-md pb-24`},c=a(o,[[`render`,function(a,o){return r(),n(`div`,s,[e(a.$slots,`default`),t(i)])}]]);export{c as default};
