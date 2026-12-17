@@ -50,6 +50,9 @@ Dinero en céntimos enteros · saldos calculados desde movimientos · transferen
 
 Al confirmar un mes, el plan original se conserva y tus ajustes se guardan aparte (`confirmedCents`); cada movimiento queda vinculado a su línea y a su plan, por eso "Plan vs Real" sigue funcionando aunque edites un movimiento o cobres en otro mes. `openapi.json` se regenera con `npm run openapi:export`.
 
+## Publicar en un solo origen (sin dominio propio)
+Si defines `WEB_DIST_DIR` (carpeta con la web compilada: en el frontend `NUXT_PUBLIC_API_BASE= npm run generate` → `.output/public`), el mismo servidor entrega la web y la API. Así la cookie `SameSite=Strict` funciona sin comprar dominio. Sin esa variable, la API funciona como siempre. Guía paso a paso: [docs/publicar-un-solo-origen.md](docs/publicar-un-solo-origen.md). Revisión de seguridad: [docs/seguridad-y-publicacion.md](docs/seguridad-y-publicacion.md).
+
 ## Seguridad
 - Contraseña con **Argon2id**; mínimo 12 caracteres; un solo usuario.
 - Sesión en cookie **httpOnly**, **SameSite=Strict** y **Secure** en producción (`__Host-sid`). En la base solo se guarda el *hash* del token.

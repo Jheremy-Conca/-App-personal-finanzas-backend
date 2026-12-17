@@ -5,6 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { loadEnv } from './config/env.js';
 import { buildOpenApiDocument, setupApp } from './setup-app.js';
+import { setupWeb } from './web/serve-web.js';
 
 async function bootstrap() {
   const env = loadEnv();
@@ -13,6 +14,7 @@ async function bootstrap() {
   if (process.env.TRUST_PROXY)
     app.set('trust proxy', Number(process.env.TRUST_PROXY));
   app.enableCors({ origin: env.webOrigin, credentials: true });
+  setupWeb(app, process.env.WEB_DIST_DIR);
   // La documentación pública solo en desarrollo
   if (!env.isProduction) {
     SwaggerModule.setup('docs', app, buildOpenApiDocument(app), {
