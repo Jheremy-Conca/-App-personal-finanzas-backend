@@ -28,7 +28,7 @@ Requisito: front y API en el mismo sitio (hallazgo 3) y PostgreSQL gestionado.
 
 | Opción | Costo | Límites conocidos | Comentario |
 |---|---|---|---|
-| A. Dominio propio barato + Cloudflare Pages (front) + API en Render/Fly + Neon (BD) | Dominio ≈ US$10/año; resto gratis | Render free: se duerme a los 15 min (primer acceso lento), su Postgres gratis **vence a los 30 días** (usar Neon); Neon free: se pausa por inactividad; Fly: plan gratis nuevo con tope de uso y tarjeta | Lo más completo; usar `app.` y `api.` del mismo dominio |
+| A. Dominio propio barato + Cloudflare Pages (front) + API en Render/Fly + Supabase o Neon (BD) | Dominio ≈ US$10/año; resto gratis | Render free: se duerme a los 15 min (primer acceso lento), su Postgres gratis **vence a los 30 días** (usar Supabase o Neon); Neon free: se pausa por inactividad y Supabase free tras ~7 días sin uso; Fly: plan gratis nuevo con tope de uso y tarjeta | Lo más completo; usar `app.` y `api.` del mismo dominio |
 | B. Todo en un solo origen: el backend sirve también los archivos estáticos del front | Gratis (sin dominio propio) | Requiere un pequeño cambio de código (no incluido; lo propongo) | Evita el problema de SameSite sin comprar dominio |
 | C. Casa/PC propio + Cloudflare Tunnel | Gratis | Depende de que tu PC esté encendido | Solo si aceptas esa dependencia |
 
