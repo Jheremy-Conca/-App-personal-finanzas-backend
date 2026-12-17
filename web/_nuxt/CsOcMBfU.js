@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{W as e,X as t,dt as n,et as r,q as i}from"#entry";var a=[`aria-valuenow`,`aria-label`],o=Object.assign(t({__name:`ProgressBar`,props:{percent:{},label:{}},setup(t){return(o,s)=>(r(),i(`div`,{class:`h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800`,role:`progressbar`,"aria-valuenow":t.percent,"aria-valuemin":`0`,"aria-valuemax":`100`,"aria-label":t.label},[e(`div`,{class:`h-full rounded-full bg-emerald-600 dark:bg-emerald-400`,style:n({width:`${t.percent}%`})},null,4)],8,a))}}),{__name:`ProgressBar`});export{o as t};
