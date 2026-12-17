@@ -19,9 +19,9 @@ No uses el PostgreSQL gratis de Render: vence a los 30 días.
    Sale en `.output/public`.
 3. **Une web y API en el repo backend**: copia `.output/public` a una carpeta `web/` dentro del repo backend y **súbela a tu repo privado** (así Render la tiene). Cada vez que cambie el frontend, repites 2 y 3.
 4. **Servicio en Render** (repo backend):
-   - Build: `npm ci --legacy-peer-deps && npx prisma generate && npm run build`
+   - Build: `npm ci --legacy-peer-deps --include=dev && npx prisma generate && npm run build` (el `--include=dev` es necesario: con `NODE_ENV=production` Render omitiría las herramientas de compilación y el build fallaría).
    - Start: `npx prisma migrate deploy && node dist/main`
-   - Variables: `NODE_ENV=production`, `DATABASE_URL=<cadena del Session pooler de Supabase>`, `WEB_ORIGIN=https://<tu-servicio>.onrender.com`, `WEB_DIST_DIR=web`, `TRUST_PROXY=1`, `SESSION_DAYS=30`.
+   - Variables: `NODE_ENV=production`, `NODE_VERSION=22`, `DATABASE_URL=<cadena del Session pooler de Supabase>`, `WEB_ORIGIN=https://<tu-servicio>.onrender.com`, `WEB_DIST_DIR=web`, `TRUST_PROXY=1`, `SESSION_DAYS=30`.
 5. **Crea tu usuario** (una sola vez) con el Shell de Render o desde tu PC apuntando a la base de Supabase: `npm run user:create`. Luego `npm run db:seed` solo si quieres los datos iniciales.
 6. Entra a `https://<tu-servicio>.onrender.com`, inicia sesión e instala la app desde el menú del navegador.
 
