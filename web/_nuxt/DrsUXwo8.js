@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{U as e,ct as t}from"#entry";function n(e,t,n=null){let r=Math.max(1,t),i=n!==null&&n>=0?n+Math.ceil(r/2):0;return Math.min(e,Math.max(r,i))}function r(r,i,a){let o=t(0),s=e(()=>r.value??[]),c=e(()=>Math.min(s.value.length,n(s.value.length,i,a?.value??null)+o.value));return{visible:e(()=>s.value.slice(0,c.value)),remaining:e(()=>s.value.length-c.value),more:function(){o.value+=i},showAll:function(){o.value=s.value.length}}}export{r as t};
