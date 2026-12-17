@@ -108,117 +108,122 @@ export async function runSeed(prisma: PrismaClient): Promise<void> {
       'La base ya tiene fondos; el seed solo corre en una base vacía.',
     );
 
-  await prisma.$transaction(async (tx) => {
-    const funds = new Map<string, string>();
-    for (const [i, f] of FUNDS.entries()) {
-      const row = await tx.fund.create({
-        data: { name: f.name, kind: f.kind, sortOrder: i },
-      });
-      funds.set(f.name, row.id);
-    }
-    const cats = new Map<string, string>();
-    for (const [i, name] of CATEGORIES.entries()) {
-      cats.set(
-        name,
-        (await tx.category.create({ data: { name, sortOrder: i } })).id,
-      );
-    }
-    const fundId = (name: string) =>
-      funds.get(name) ??
-      (() => {
-        throw new Error(`Fondo desconocido: ${name}`);
-      })();
+  await prisma.$transaction(
+    async (tx) => {
+      const funds = new Map<string, string>();
+      for (const [i, f] of FUNDS.entries()) {
+        const row = await tx.fund.create({
+          data: { name: f.name, kind: f.kind, sortOrder: i },
+        });
+        funds.set(f.name, row.id);
+      }
+      const cats = new Map<string, string>();
+      for (const [i, name] of CATEGORIES.entries()) {
+        cats.set(
+          name,
+          (await tx.category.create({ data: { name, sortOrder: i } })).id,
+        );
+      }
+      const fundId = (name: string) =>
+        funds.get(name) ??
+        (() => {
+          throw new Error(`Fondo desconocido: ${name}`);
+        })();
 
-    for (const [name, cents] of Object.entries(OPENING)) {
-      await tx.movement.create({
-        data: {
-          type: 'OPENING',
-          occurredOn: toDbDate(CUT_OFF_DATE),
-          amountCents: cents,
-          toFundId: fundId(name),
-          note: 'Saldo inicial',
-        },
-      });
-    }
-    for (const [i, g] of GOALS.entries()) {
-      await tx.goal.create({
-        data: {
-          fundId: fundId(g.fund),
-          name: g.name,
-          targetCents: g.target,
-          sortOrder: i,
-        },
-      });
-    }
-    await tx.loan.create({
-      data: {
-        name: 'Préstamo',
-        principalCents: S(3000),
-        monthlyInterestBps: 0,
-        startedOn: toDbDate(CUT_OFF_DATE),
-      },
-    });
-
-    for (let month = 1; month <= 12; month++) {
-      const grat = GRATIFICATIONS[month];
-      const plan = await tx.monthlyPlan.create({
-        data: {
-          month: toDbDate(`2027-${String(month).padStart(2, '0')}-01`),
-          salaryCents: SALARY_CENTS,
-          gratificationCents: grat?.total ?? 0,
-        },
-      });
-      let order = 0;
-      for (const f of FIXED) {
-        await tx.planLine.create({
+      for (const [name, cents] of Object.entries(OPENING)) {
+        await tx.movement.create({
           data: {
-            planId: plan.id,
-            kind: 'FIXED_EXPENSE',
-            label: f.label,
-            amountCents: f.amount,
-            categoryId: cats.get(f.category)!,
-            sortOrder: order++,
+            type: 'OPENING',
+            occurredOn: toDbDate(CUT_OFF_DATE),
+            amountCents: cents,
+            toFundId: fundId(name),
+            note: 'Saldo inicial',
           },
         });
       }
-      const split = planFor(month);
-      for (const [key, amount] of Object.entries(split)) {
-        if (key === 'loan') {
+      for (const [i, g] of GOALS.entries()) {
+        await tx.goal.create({
+          data: {
+            fundId: fundId(g.fund),
+            name: g.name,
+            targetCents: g.target,
+            sortOrder: i,
+          },
+        });
+      }
+      await tx.loan.create({
+        data: {
+          name: 'Préstamo',
+          principalCents: S(3000),
+          monthlyInterestBps: 0,
+          startedOn: toDbDate(CUT_OFF_DATE),
+        },
+      });
+
+      for (let month = 1; month <= 12; month++) {
+        const grat = GRATIFICATIONS[month];
+        const plan = await tx.monthlyPlan.create({
+          data: {
+            month: toDbDate(`2027-${String(month).padStart(2, '0')}-01`),
+            salaryCents: SALARY_CENTS,
+            gratificationCents: grat?.total ?? 0,
+          },
+        });
+        let order = 0;
+        for (const f of FIXED) {
           await tx.planLine.create({
             data: {
               planId: plan.id,
-              kind: 'LOAN_PAYMENT',
-              label: 'Préstamo',
-              amountCents: S(amount!),
+              kind: 'FIXED_EXPENSE',
+              label: f.label,
+              amountCents: f.amount,
+              categoryId: cats.get(f.category)!,
               sortOrder: order++,
             },
           });
-        } else {
+        }
+        const split = planFor(month);
+        for (const [key, amount] of Object.entries(split)) {
+          if (key === 'loan') {
+            await tx.planLine.create({
+              data: {
+                planId: plan.id,
+                kind: 'LOAN_PAYMENT',
+                label: 'Préstamo',
+                amountCents: S(amount!),
+                sortOrder: order++,
+              },
+            });
+          } else {
+            await tx.planLine.create({
+              data: {
+                planId: plan.id,
+                kind: 'FUND_TRANSFER',
+                label: key,
+                amountCents: S(amount!),
+                fundId: fundId(key),
+                sortOrder: order++,
+              },
+            });
+          }
+        }
+        for (const [fundName, cents] of Object.entries(grat?.split ?? {})) {
           await tx.planLine.create({
             data: {
               planId: plan.id,
+              source: 'GRATIFICATION',
               kind: 'FUND_TRANSFER',
-              label: key,
-              amountCents: S(amount!),
-              fundId: fundId(key),
+              label: `Gratificación → ${fundName}`,
+              amountCents: cents,
+              fundId: fundId(fundName),
               sortOrder: order++,
             },
           });
         }
       }
-      for (const [fundName, cents] of Object.entries(grat?.split ?? {})) {
-        await tx.planLine.create({
-          data: {
-            planId: plan.id,
-            source: 'GRATIFICATION',
-            kind: 'FUND_TRANSFER',
-            label: `Gratificación → ${fundName}`,
-            amountCents: cents,
-            fundId: fundId(fundName),
-            sortOrder: order++,
-          },
-        });
-      }
-    }
-  });
+      // El seed hace cientos de consultas; con una base remota la transacción
+      // tarda más que los 5 s por defecto de Prisma.
+    },
+    { timeout: 300_000, maxWait: 30_000 },
+  );
 }
