@@ -5,6 +5,7 @@ import { BackupService } from './backup/backup.service.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { ReportsService } from './reports/reports.service.js';
 import { CategoriesController } from './categories/categories.controller.js';
+import { CategoriesService } from './categories/categories.service.js';
 import { FundsController } from './funds/funds.controller.js';
 import { FundsService } from './funds/funds.service.js';
 import { HealthController } from './health/health.controller.js';
@@ -33,6 +34,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
   ],
   providers: [
     FundsService,
+    CategoriesService,
     MovementsService,
     LoansService,
     PlansService,
