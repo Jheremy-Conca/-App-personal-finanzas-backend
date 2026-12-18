@@ -1,4 +1,5 @@
 import request from 'supertest';
+import { CategoriesService } from '../src/categories/categories.service.js';
 import { runSeed } from '../src/seed/seed.js';
 import { createTestApp, loggedInClient, resetDb } from './helpers.js';
 
@@ -107,5 +108,23 @@ describe('Categorías (e2e)', () => {
     // agregarla otra vez la reactiva con el mismo id (conserva historial)
     const back = await api.post('/categories', { name: 'comida' }).expect(201);
     expect(back.body.id).toBe(comida.id);
+  });
+
+  it('deja lista la categoría Hormiga y respeta si la ocultas', async () => {
+    const service = ctx.app.get(CategoriesService);
+    await ctx.prisma.category.deleteMany({ where: { name: 'Hormiga' } });
+    await service.ensureAntCategory();
+    await service.ensureAntCategory(); // no se duplica
+    const api = await loggedInClient(ctx.server, ctx.auth);
+    const list = (await api.get('/categories')).body as {
+      id: string;
+      name: string;
+    }[];
+    expect(list.filter((c) => c.name === 'Hormiga')).toHaveLength(1);
+    const ant = list.find((c) => c.name === 'Hormiga')!;
+    await api.del(`/categories/${ant.id}`).expect(204);
+    await service.ensureAntCategory(); // oculta: no reaparece sola
+    const after = (await api.get('/categories')).body as { name: string }[];
+    expect(after.some((c) => c.name === 'Hormiga')).toBe(false);
   });
 });

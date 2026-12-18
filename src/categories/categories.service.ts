@@ -3,15 +3,33 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  type OnModuleInit,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CategoryDto } from '../funds/funds.dto.js';
 
+export const ANT_CATEGORY = 'Hormiga';
+
 const clean = (name: string): string => name.trim().replace(/\s+/g, ' ');
 
 @Injectable()
-export class CategoriesService {
+export class CategoriesService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Al arrancar, deja lista la categoría de gastos hormiga (si el usuario la ocultó, se respeta). */
+  async onModuleInit(): Promise<void> {
+    await this.ensureAntCategory().catch(() => undefined);
+  }
+
+  async ensureAntCategory(): Promise<void> {
+    if (await this.findByName(ANT_CATEGORY)) return;
+    const last = await this.prisma.category.aggregate({
+      _max: { sortOrder: true },
+    });
+    await this.prisma.category.create({
+      data: { name: ANT_CATEGORY, sortOrder: (last._max.sortOrder ?? 0) + 1 },
+    });
+  }
 
   async list(): Promise<CategoryDto[]> {
     const rows = await this.prisma.category.findMany({
