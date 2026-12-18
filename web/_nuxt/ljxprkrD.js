@@ -1,2 +1,0 @@
-//# allFunctionsCalledOnLoad
-function e(e,t=`PERSONAL`){let n=e=>e.kind===t?0:e.kind===`PERSONAL`||e.kind===`AVAILABLE`?1:9;return e.filter(e=>n(e)<9).sort((e,t)=>n(e)-n(t))}function t(e,t){return e.length===0?void 0:t===null?e[0]:e.find(e=>e.balanceCents>=t)||[...e].sort((e,t)=>t.balanceCents-e.balanceCents)[0]}function n(e,t){return t?[...e].sort((e,n)=>Number(n.id===t)-Number(e.id===t)):e}export{n,e as r,t};

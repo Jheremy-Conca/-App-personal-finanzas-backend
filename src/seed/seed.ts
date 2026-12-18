@@ -29,6 +29,7 @@ const CATEGORIES = [
   'Familia',
   'Estudios',
   'Compras de metas',
+  'Hormiga',
   'Otros',
 ];
 
@@ -121,7 +122,13 @@ export async function runSeed(prisma: PrismaClient): Promise<void> {
       for (const [i, name] of CATEGORIES.entries()) {
         cats.set(
           name,
-          (await tx.category.create({ data: { name, sortOrder: i } })).id,
+          (
+            await tx.category.upsert({
+              where: { name },
+              update: {},
+              create: { name, sortOrder: i },
+            })
+          ).id,
         );
       }
       const fundId = (name: string) =>
