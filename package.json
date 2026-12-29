@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "API de finanzas personales (un solo usuario)",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.18"
