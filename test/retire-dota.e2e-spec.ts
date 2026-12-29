@@ -54,16 +54,22 @@ describe('Migración: se cancela la meta Arcana (Dota 2)', () => {
     expect(
       (await planLine('2027-01', 'Tarjeta de video'))[0]!.amountCents,
     ).toBe(20_000 + 5_000);
-    // Meses sin esas líneas (octubre 2027 y diciembre 2026): se crean con S/ 50
-    for (const m of ['2027-10', '2026-12']) {
-      expect((await planLine(m, 'Dota 2')).length).toBe(0);
-      expect(
-        (await planLine(m, 'Emergencia')).map((l) => l.amountCents),
-      ).toEqual([5_000]);
-      expect(
-        (await planLine(m, 'Tarjeta de video')).map((l) => l.amountCents),
-      ).toEqual([5_000]);
-    }
+    // Octubre 2027 no tenía esas líneas: se crean con S/ 50
+    expect((await planLine('2027-10', 'Dota 2')).length).toBe(0);
+    expect(
+      (await planLine('2027-10', 'Emergencia')).map((l) => l.amountCents),
+    ).toEqual([5_000]);
+    expect(
+      (await planLine('2027-10', 'Tarjeta de video')).map((l) => l.amountCents),
+    ).toEqual([5_000]);
+    // Diciembre 2026 (copia de enero) también suma S/ 50 a cada una
+    expect((await planLine('2026-12', 'Dota 2')).length).toBe(0);
+    expect((await planLine('2026-12', 'Emergencia'))[0]!.amountCents).toBe(
+      35_000,
+    );
+    expect(
+      (await planLine('2026-12', 'Tarjeta de video'))[0]!.amountCents,
+    ).toBe(25_000);
     // El total repartido de cada mes no cambia (solo se movió de fondo)
     const jan = await ctx.prisma.planLine.aggregate({
       _sum: { amountCents: true },

@@ -281,7 +281,7 @@ describe('Me deben, corregir préstamo y diciembre 2026 (e2e)', () => {
   });
 
   describe('Diciembre de 2026', () => {
-    it('se crea pendiente, con el reparto de octubre, una sola vez', async () => {
+    it('se crea pendiente, con el reparto de enero, una sola vez', async () => {
       const plans = ctx.app.get(PlansService);
       const c = await loggedInClient(ctx.server, ctx.auth);
       expect(await plans.ensureDecember2026()).toBe(true);
@@ -290,8 +290,8 @@ describe('Me deben, corregir préstamo y diciembre 2026 (e2e)', () => {
       const dec = (await c.get('/plans/2026-12').expect(200)).body;
       expect(dec.status).toBe('DRAFT');
       expect(dec.salaryCents).toBe(143_000);
-      const oct = (await c.get('/plans/2027-10').expect(200)).body;
-      expect(dec.lines).toHaveLength(oct.lines.length);
+      const jan = (await c.get('/plans/2027-01').expect(200)).body;
+      expect(dec.lines).toHaveLength(jan.lines.length);
 
       // ahora es el próximo paso de Inicio (antes que enero de 2027)
       const next = (await c.get('/summary')).body.nextStep;
@@ -314,7 +314,7 @@ describe('Me deben, corregir préstamo y diciembre 2026 (e2e)', () => {
       expect(await plans.ensureDecember2026()).toBe(false);
     });
 
-    it('sin plan modelo de octubre no inventa nada', async () => {
+    it('sin plan modelo de enero no inventa nada', async () => {
       await ctx.prisma.planLine.deleteMany();
       await ctx.prisma.monthlyPlan.deleteMany();
       expect(await ctx.app.get(PlansService).ensureDecember2026()).toBe(false);
