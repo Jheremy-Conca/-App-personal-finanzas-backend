@@ -50,6 +50,7 @@ export class RestoreResultDto {
   goals!: number;
   loans!: number;
   categories!: number;
+  receivables!: number;
 }
 
 @ApiTags('backup')

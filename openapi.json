@@ -415,6 +415,36 @@
         "tags": [
           "loan"
         ]
+      },
+      "patch": {
+        "operationId": "updateLoan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLoanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Corregir el préstamo: nombre, fecha de inicio o deuda actual",
+        "tags": [
+          "loan"
+        ]
       }
     },
     "/loan/interest": {
@@ -446,6 +476,201 @@
         "summary": "Cambiar el interés mensual (0 por defecto)",
         "tags": [
           "loan"
+        ]
+      }
+    },
+    "/receivables": {
+      "get": {
+        "operationId": "listReceivables",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivablesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Me deben: lo que prestaste, lo que te devolvieron y lo que falta",
+        "tags": [
+          "receivables"
+        ]
+      },
+      "post": {
+        "operationId": "createReceivable",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReceivableDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivableDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Anotar a quién le prestaste (no mueve tus fondos)",
+        "tags": [
+          "receivables"
+        ]
+      }
+    },
+    "/receivables/{id}": {
+      "patch": {
+        "operationId": "updateReceivable",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReceivableDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivableDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Corregir nombre, monto, fecha o nota",
+        "tags": [
+          "receivables"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteReceivable",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Borrar un préstamo anotado por error (con sus pagos)",
+        "tags": [
+          "receivables"
+        ]
+      }
+    },
+    "/receivables/{id}/payments": {
+      "post": {
+        "operationId": "addReceivablePayment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReceivablePaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivableDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Anotar un pago que te hizo la persona",
+        "tags": [
+          "receivables"
+        ]
+      }
+    },
+    "/receivables/{id}/payments/{paymentId}": {
+      "delete": {
+        "operationId": "deleteReceivablePayment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivableDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Quitar un pago anotado por error",
+        "tags": [
+          "receivables"
         ]
       }
     },
@@ -1189,6 +1414,27 @@
           "payments"
         ]
       },
+      "UpdateLoanDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "startedOn": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-12-16"
+          },
+          "currentDebtCents": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Deuda que quieres ver hoy, en céntimos. La app ajusta el monto original; los pagos no se tocan."
+          }
+        }
+      },
       "UpdateLoanInterestDto": {
         "type": "object",
         "properties": {
@@ -1201,6 +1447,171 @@
         },
         "required": [
           "monthlyInterestBps"
+        ]
+      },
+      "ReceivablePaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "paidOn": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "paidOn",
+          "amountCents",
+          "note"
+        ]
+      },
+      "ReceivableDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "personName": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "number"
+          },
+          "lentOn": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidCents": {
+            "type": "number"
+          },
+          "pendingCents": {
+            "type": "number"
+          },
+          "settled": {
+            "type": "boolean"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceivablePaymentDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "personName",
+          "amountCents",
+          "lentOn",
+          "note",
+          "paidCents",
+          "pendingCents",
+          "settled",
+          "payments"
+        ]
+      },
+      "ReceivablesDto": {
+        "type": "object",
+        "properties": {
+          "totalPendingCents": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceivableDto"
+            }
+          }
+        },
+        "required": [
+          "totalPendingCents",
+          "items"
+        ]
+      },
+      "CreateReceivableDto": {
+        "type": "object",
+        "properties": {
+          "personName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "example": "Carlos",
+            "description": "A quién le prestaste"
+          },
+          "amountCents": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000000,
+            "description": "Céntimos enteros (S/ 50 = 5000)"
+          },
+          "lentOn": {
+            "type": "string",
+            "example": "2026-12-20"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "personName",
+          "amountCents",
+          "lentOn"
+        ]
+      },
+      "UpdateReceivableDto": {
+        "type": "object",
+        "properties": {
+          "personName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "amountCents": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "lentOn": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Vacío borra la nota"
+          }
+        }
+      },
+      "CreateReceivablePaymentDto": {
+        "type": "object",
+        "properties": {
+          "amountCents": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "paidOn": {
+            "type": "string",
+            "example": "2026-12-28"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "amountCents",
+          "paidOn"
         ]
       },
       "SpendableDto": {
@@ -1722,6 +2133,9 @@
           },
           "categories": {
             "type": "number"
+          },
+          "receivables": {
+            "type": "number"
           }
         },
         "required": [
@@ -1730,7 +2144,8 @@
           "plans",
           "goals",
           "loans",
-          "categories"
+          "categories",
+          "receivables"
         ]
       },
       "LoginDto": {

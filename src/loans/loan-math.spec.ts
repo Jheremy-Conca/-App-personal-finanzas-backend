@@ -1,4 +1,9 @@
-import { addMonths, debtAt, projectPayoff } from './loan-math.js';
+import {
+  addMonths,
+  debtAt,
+  principalForDebt,
+  projectPayoff,
+} from './loan-math.js';
 
 const terms = (bps = 0) => ({
   principalCents: 300_000,
@@ -72,5 +77,28 @@ describe('projectPayoff', () => {
       payoffMonth: null,
       monthsLeft: 0,
     });
+  });
+});
+
+describe('principalForDebt', () => {
+  const base = { monthlyInterestBps: 0, startedOn: '2026-12-16' };
+  it('sin interés: monto = deuda deseada + pagos', () => {
+    const pays = [{ date: '2027-01-10', amountCents: 50_000 }];
+    expect(principalForDebt(base, pays, '2027-02-01', 300_000)).toBe(350_000);
+  });
+  it('con interés: la deuda de hoy queda en lo pedido (con redondeo de céntimos)', () => {
+    const t = { monthlyInterestBps: 150, startedOn: '2026-12-16' };
+    const pays = [{ date: '2027-02-05', amountCents: 20_000 }];
+    const p = principalForDebt(t, pays, '2027-06-20', 300_000);
+    expect(p).not.toBeNull();
+    const debt = debtAt({ ...t, principalCents: p! }, pays, '2027-06-20');
+    expect(Math.abs(debt - 300_000)).toBeLessThanOrEqual(2); // con interés hay redondeo de céntimos
+  });
+  it('deuda 0 sin pagos no es posible (monto original 0)', () => {
+    expect(principalForDebt(base, [], '2027-02-01', 0)).toBeNull();
+  });
+  it('deuda 0 con pagos: monto = lo ya pagado', () => {
+    const pays = [{ date: '2027-01-10', amountCents: 50_000 }];
+    expect(principalForDebt(base, pays, '2027-02-01', 0)).toBe(50_000);
   });
 });

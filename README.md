@@ -9,7 +9,7 @@ Ingresos, gastos, ahorro por fondos, metas y un préstamo, en soles (S/) y con l
 ![TypeScript](https://img.shields.io/badge/TypeScript-estricto-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma_7-336791?logo=postgresql&logoColor=white)
 ![OpenAPI](https://img.shields.io/badge/OpenAPI-Swagger-85EA2D?logo=swagger&logoColor=black)
-![Pruebas](https://img.shields.io/badge/pruebas-26_unitarias_·_69_e2e-2EA44F)
+![Pruebas](https://img.shields.io/badge/pruebas-31_unitarias_·_80_e2e-2EA44F)
 
 <img src="docs/img/portada.png" alt="La app web que usa esta API: inicio, anotar un gasto, fondos y metas, reportes" width="900">
 
@@ -173,7 +173,8 @@ Todos exigen sesión, salvo `GET /health` y `POST /auth/login`. La referencia co
 | `GET /reports/savings-evolution` | Saldo de cierre de cada mes por fondo de ahorro y total |
 | `GET /export/json` · `GET /export/csv/:dataset` | Respaldo completo y CSV (UTF-8 con BOM, protegido contra fórmulas de Excel) |
 | `POST /import/json` | Restaura desde el JSON exportado: valida todo y **reemplaza los datos financieros** en una sola transacción; no toca usuario ni sesiones |
-| `GET /loan` · `PATCH /loan/interest` | Préstamo: deuda, pagos, fecha estimada de término e interés |
+| `GET /loan` · `PATCH /loan` · `PATCH /loan/interest` | Préstamo: deuda, pagos, fecha estimada de término; corregir nombre, fecha o deuda actual; interés |
+| `GET/POST /receivables` · `PATCH/DELETE /receivables/:id` · `POST /receivables/:id/payments` · `DELETE /receivables/:id/payments/:paymentId` | Me deben: a quién le prestaste, pagos que te hacen y lo que falta cobrar (lista aparte, no mueve fondos) |
 
 Al confirmar un mes, el plan original se conserva y los ajustes se guardan aparte (`confirmedCents`). Cada movimiento queda vinculado a su línea y a su plan, por eso «Plan vs Real» sigue siendo correcto aunque se edite un movimiento.
 
@@ -197,8 +198,8 @@ Revisión completa, hallazgos y límites conocidos: [docs/seguridad-y-publicacio
 
 ## Pruebas
 ```bash
-npm test          # 26 pruebas unitarias
-npm run test:e2e  # 69 pruebas de integración contra una base real de pruebas
+npm test          # 31 pruebas unitarias
+npm run test:e2e  # 80 pruebas de integración contra una base real de pruebas
 ```
 Entre las de integración está la **comprobación de cierre 2027** (`test/plan-2027.e2e-spec.ts`): confirma los 12 meses del plan, hace las compras y verifica que al final haya emergencia 3200, meta grande 2417, estudios 651 y deuda 0.
 
@@ -219,6 +220,7 @@ src/
 ├─ funds/        fondos, saldos y metas
 ├─ movements/    movimientos y sus reglas
 ├─ categories/   categorías
+├─ receivables/  me deben (préstamos a otras personas)
 ├─ plans/        plan mensual y día de pago
 ├─ loans/        préstamo e interés
 ├─ reports/      reportes

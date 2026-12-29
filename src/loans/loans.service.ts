@@ -1,9 +1,19 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { firstOfMonth, fromDbDate, todayInLima } from '../common/dates.js';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  firstOfMonth,
+  fromDbDate,
+  isIsoDate,
+  todayInLima,
+  toDbDate,
+} from '../common/dates.js';
 import type { Db } from '../common/balances.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { LoanDto } from './loan.dto.js';
-import { debtAt, projectPayoff } from './loan-math.js';
+import { debtAt, principalForDebt, projectPayoff } from './loan-math.js';
 
 @Injectable()
 export class LoansService {
@@ -77,6 +87,53 @@ export class LoansService {
         note: p.note,
       })),
     };
+  }
+
+  /** Corrige nombre, fecha de inicio y/o deuda actual (ajusta el monto original; no toca los pagos). */
+  async update(dto: {
+    name?: string;
+    startedOn?: string;
+    currentDebtCents?: number;
+  }): Promise<LoanDto> {
+    const loan = await this.prisma.loan.findFirst({
+      orderBy: { createdAt: 'asc' },
+    });
+    if (!loan) throw new NotFoundException('Aún no hay un préstamo registrado');
+    if (dto.startedOn !== undefined && !isIsoDate(dto.startedOn))
+      throw new BadRequestException('Fecha inválida');
+    const name = dto.name?.trim().replace(/\s+/g, ' ');
+    if (dto.name !== undefined && !name)
+      throw new BadRequestException('Escribe un nombre para el préstamo');
+    const startedOn = dto.startedOn ?? fromDbDate(loan.startedOn);
+    let principalCents = loan.principalCents;
+    if (dto.currentDebtCents !== undefined) {
+      const payments = await this.prisma.movement.findMany({
+        where: { loanId: loan.id, type: 'LOAN_PAYMENT' },
+      });
+      const solved = principalForDebt(
+        { monthlyInterestBps: loan.monthlyInterestBps, startedOn },
+        payments.map((p) => ({
+          date: fromDbDate(p.occurredOn),
+          amountCents: p.amountCents,
+        })),
+        todayInLima(),
+        dto.currentDebtCents,
+      );
+      if (solved === null || solved > 2_000_000_000)
+        throw new BadRequestException(
+          'Con los pagos ya registrados no se puede dejar la deuda en ese monto',
+        );
+      principalCents = solved;
+    }
+    await this.prisma.loan.update({
+      where: { id: loan.id },
+      data: {
+        ...(name ? { name } : {}),
+        startedOn: toDbDate(startedOn),
+        principalCents,
+      },
+    });
+    return this.getSummary();
   }
 
   async setInterest(monthlyInterestBps: number): Promise<LoanDto> {
