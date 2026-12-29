@@ -59,15 +59,15 @@ export class PlansService implements OnModuleInit {
 
   /**
    * El sueldo de diciembre de 2026 también cuenta. Si ese mes no existe, se crea pendiente
-   * (DRAFT) copiando el reparto normal de octubre (octubre a diciembre llevan el mismo).
-   * Si ya existe (incluso confirmado), no hace nada. Sin plan de octubre de 2027 tampoco.
+   * (DRAFT) copiando el reparto de enero de 2027.
+   * Si ya existe (incluso confirmado), no hace nada. Sin plan de enero de 2027 tampoco.
    */
   async ensureDecember2026(): Promise<boolean> {
     const month = toDbDate('2026-12-01');
     if (await this.prisma.monthlyPlan.findUnique({ where: { month } }))
       return false;
     const model = await this.prisma.monthlyPlan.findUnique({
-      where: { month: toDbDate('2027-10-01') },
+      where: { month: toDbDate('2027-01-01') },
       include: { lines: { orderBy: { sortOrder: 'asc' } } },
     });
     if (!model) return false;
