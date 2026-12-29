@@ -243,4 +243,4 @@ web/             web compilada (la genera el repositorio del frontend)
 ## Nota sobre los datos de ejemplo
 El comando `npm run db:seed` carga mis datos iniciales (saldos, metas y el plan de 2027). Son de ejemplo para este proyecto: cambia `src/seed/seed.ts` con tus propias cifras antes de usarlo para ti.
 
-Proyecto personal. No tiene una licencia de código abierto definida.
+Código abierto bajo la licencia [MIT](LICENSE). Es un proyecto personal: no incluye datos reales, claves ni contraseñas.
