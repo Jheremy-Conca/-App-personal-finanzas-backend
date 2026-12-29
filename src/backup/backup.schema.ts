@@ -130,6 +130,35 @@ export const backupSchema = z
           .strict(),
       )
       .max(LIMIT),
+    // Opcional: los respaldos hechos antes de "Me deben" siguen siendo válidos.
+    receivables: z
+      .array(
+        z
+          .object({
+            id: uuid,
+            personName: z.string().min(1).max(60),
+            amountCents: positiveCents,
+            lentOn: date,
+            note: z.string().max(300).nullable(),
+            createdAt: timestamp,
+            payments: z
+              .array(
+                z
+                  .object({
+                    id: uuid,
+                    paidOn: date,
+                    amountCents: positiveCents,
+                    note: z.string().max(300).nullable(),
+                    createdAt: timestamp,
+                  })
+                  .strict(),
+              )
+              .max(LIMIT),
+          })
+          .strict(),
+      )
+      .max(LIMIT)
+      .default([]),
   })
   .strict();
 

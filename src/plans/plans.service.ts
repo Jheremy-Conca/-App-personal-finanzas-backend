@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  type OnModuleInit,
 } from '@nestjs/common';
 import {
   firstOfMonth,
@@ -46,11 +47,52 @@ const nextMonthStart = (first: string): Date => {
 };
 
 @Injectable()
-export class PlansService {
+export class PlansService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly movements: MovementsService,
   ) {}
+
+  async onModuleInit(): Promise<void> {
+    await this.ensureDecember2026().catch(() => undefined);
+  }
+
+  /**
+   * El sueldo de diciembre de 2026 también cuenta. Si ese mes no existe, se crea pendiente
+   * (DRAFT) copiando el reparto normal de octubre (octubre a diciembre llevan el mismo).
+   * Si ya existe (incluso confirmado), no hace nada. Sin plan de octubre de 2027 tampoco.
+   */
+  async ensureDecember2026(): Promise<boolean> {
+    const month = toDbDate('2026-12-01');
+    if (await this.prisma.monthlyPlan.findUnique({ where: { month } }))
+      return false;
+    const model = await this.prisma.monthlyPlan.findUnique({
+      where: { month: toDbDate('2027-10-01') },
+      include: { lines: { orderBy: { sortOrder: 'asc' } } },
+    });
+    if (!model) return false;
+    await this.prisma.monthlyPlan.create({
+      data: {
+        month,
+        salaryCents: model.salaryCents,
+        gratificationCents: 0,
+        lines: {
+          create: model.lines
+            .filter((l) => l.source === 'SALARY')
+            .map((l) => ({
+              source: l.source,
+              kind: l.kind,
+              label: l.label,
+              amountCents: l.amountCents,
+              fundId: l.fundId,
+              categoryId: l.categoryId,
+              sortOrder: l.sortOrder,
+            })),
+        },
+      },
+    });
+    return true;
+  }
 
   /**
    * Día de pago: convierte el plan del mes en movimientos reales, todo o nada (una transacción).
