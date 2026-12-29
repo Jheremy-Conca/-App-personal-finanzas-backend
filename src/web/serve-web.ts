@@ -16,6 +16,7 @@ export const API_PREFIXES = [
   'categories',
   'movements',
   'loan',
+  'receivables',
   'summary',
   'plans',
   'reports',

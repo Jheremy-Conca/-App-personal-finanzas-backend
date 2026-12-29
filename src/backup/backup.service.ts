@@ -29,20 +29,32 @@ export class BackupService {
 
   /** Copia completa de los datos financieros (sin usuario, contraseña ni sesiones). */
   async exportJson(): Promise<Backup> {
-    const [funds, categories, goals, loans, plans, planLines, movements] =
-      await Promise.all([
-        this.prisma.fund.findMany({ orderBy: { sortOrder: 'asc' } }),
-        this.prisma.category.findMany({ orderBy: { sortOrder: 'asc' } }),
-        this.prisma.goal.findMany({ orderBy: { sortOrder: 'asc' } }),
-        this.prisma.loan.findMany({ orderBy: { createdAt: 'asc' } }),
-        this.prisma.monthlyPlan.findMany({ orderBy: { month: 'asc' } }),
-        this.prisma.planLine.findMany({
-          orderBy: [{ planId: 'asc' }, { sortOrder: 'asc' }],
-        }),
-        this.prisma.movement.findMany({
-          orderBy: [{ occurredOn: 'asc' }, { createdAt: 'asc' }],
-        }),
-      ]);
+    const [
+      funds,
+      categories,
+      goals,
+      loans,
+      plans,
+      planLines,
+      movements,
+      receivables,
+    ] = await Promise.all([
+      this.prisma.fund.findMany({ orderBy: { sortOrder: 'asc' } }),
+      this.prisma.category.findMany({ orderBy: { sortOrder: 'asc' } }),
+      this.prisma.goal.findMany({ orderBy: { sortOrder: 'asc' } }),
+      this.prisma.loan.findMany({ orderBy: { createdAt: 'asc' } }),
+      this.prisma.monthlyPlan.findMany({ orderBy: { month: 'asc' } }),
+      this.prisma.planLine.findMany({
+        orderBy: [{ planId: 'asc' }, { sortOrder: 'asc' }],
+      }),
+      this.prisma.movement.findMany({
+        orderBy: [{ occurredOn: 'asc' }, { createdAt: 'asc' }],
+      }),
+      this.prisma.receivable.findMany({
+        orderBy: { createdAt: 'asc' },
+        include: { payments: { orderBy: { createdAt: 'asc' } } },
+      }),
+    ]);
     return {
       version: BACKUP_VERSION,
       exportedAt: new Date().toISOString(),
@@ -112,6 +124,21 @@ export class BackupService {
         planLineId: m.planLineId,
         note: m.note,
         createdAt: iso(m.createdAt),
+      })),
+      receivables: receivables.map((r) => ({
+        id: r.id,
+        personName: r.personName,
+        amountCents: r.amountCents,
+        lentOn: fromDbDate(r.lentOn),
+        note: r.note,
+        createdAt: iso(r.createdAt),
+        payments: r.payments.map((p) => ({
+          id: p.id,
+          paidOn: fromDbDate(p.paidOn),
+          amountCents: p.amountCents,
+          note: p.note,
+          createdAt: iso(p.createdAt),
+        })),
       })),
     };
   }
@@ -307,6 +334,19 @@ export class BackupService {
           `Un movimiento del respaldo es inválido: ${problem}`,
         );
     }
+    ids(b.receivables, 'préstamos a otras personas');
+    for (const r of b.receivables) {
+      if (!isIsoDate(r.lentOn))
+        throw new BadRequestException('Fecha de "Me deben" inválida');
+      ids(r.payments, 'pagos de "Me deben"');
+      for (const p of r.payments)
+        if (!isIsoDate(p.paidOn))
+          throw new BadRequestException('Fecha de pago de "Me deben" inválida');
+      if (r.payments.reduce((s, p) => s + p.amountCents, 0) > r.amountCents)
+        throw new ConflictException(
+          `El respaldo tiene pagos de "${r.personName}" por encima de lo prestado`,
+        );
+    }
     // El dinero tiene que cuadrar: ningún fondo en negativo ni deuda negativa
     const balances = new Map<string, number>();
     for (const m of b.movements) {
@@ -352,6 +392,7 @@ export class BackupService {
     await this.prisma.$transaction(
       async (tx) => {
         await tx.movement.deleteMany();
+        await tx.receivable.deleteMany();
         await tx.planLine.deleteMany();
         await tx.monthlyPlan.deleteMany();
         await tx.goal.deleteMany();
@@ -395,6 +436,23 @@ export class BackupService {
             createdAt: new Date(m.createdAt),
           })),
         });
+        for (const r of b.receivables) {
+          const { payments, ...rest } = r;
+          await tx.receivable.create({
+            data: {
+              ...rest,
+              lentOn: toDbDate(r.lentOn),
+              createdAt: new Date(r.createdAt),
+              payments: {
+                create: payments.map((p) => ({
+                  ...p,
+                  paidOn: toDbDate(p.paidOn),
+                  createdAt: new Date(p.createdAt),
+                })),
+              },
+            },
+          });
+        }
       },
       { timeout: 60_000, maxWait: 10_000 },
     );
@@ -405,6 +463,7 @@ export class BackupService {
       goals: b.goals.length,
       loans: b.loans.length,
       categories: b.categories.length,
+      receivables: b.receivables.length,
     };
   }
 }

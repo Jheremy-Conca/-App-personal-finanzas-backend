@@ -137,6 +137,32 @@ model Loan {
   payments           Movement[] // movimientos LOAN_PAYMENT; deuda = principal - pagos
 }
 
+// ───────────── Me deben (dinero que presté a otras personas) ─────────────
+// Es solo una lista aparte: no mueve fondos ni cuenta en "Puedes gastar".
+
+model Receivable {
+  id          String              @id @default(uuid()) @db.Uuid
+  personName  String
+  amountCents Int // lo que se prestó (> 0)
+  lentOn      DateTime            @db.Date
+  note        String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  payments    ReceivablePayment[]
+}
+
+model ReceivablePayment {
+  id           String     @id @default(uuid()) @db.Uuid
+  receivableId String     @db.Uuid
+  amountCents  Int // lo que la persona devolvió (> 0)
+  paidOn       DateTime   @db.Date
+  note         String?
+  createdAt    DateTime   @default(now())
+  receivable   Receivable @relation(fields: [receivableId], references: [id], onDelete: Cascade)
+
+  @@index([receivableId])
+}
+
 // ───────────── Plan mensual ─────────────
 
 enum PlanStatus {
